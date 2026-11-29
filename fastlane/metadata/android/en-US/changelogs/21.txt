@@ -1,0 +1,2 @@
+New: Nextcloud and WebDAV with your own certificate authority – a root CA you installed on the device yourself is now accepted. The connection test tells you where to install it.
+GPG keys can now also be imported when they were exported without --armor (binary).

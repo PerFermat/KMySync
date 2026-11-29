@@ -1,4 +1,7 @@
 [
+  {"version": "2.6", "code": 21, "items": [
+    {"title": "Your own certificate authority", "text": "If your Nextcloud or WebDAV server uses a certificate from your own root CA, install it once in the Android settings (Security → Encryption → Install a certificate → CA certificate). The app then connects."}
+  ]},
   {"version": "2.5", "code": 20, "items": [
     {"title": "Local folder as sync target", "text": "Besides Nextcloud, WebDAV and SMB you can choose a folder on the device, for example the folder of a sync app like Syncthing. Pick the KMyMoney file in it as usual; export, backups and receipts work there just the same."},
     {"title": "Foreign currency and price date", "text": "Securities and accounts in a foreign currency are converted into the base currency using KMyMoney's exchange rates – so the portfolio total, the overall total and the net worth history add up. The portfolio view shows the date of each price."},

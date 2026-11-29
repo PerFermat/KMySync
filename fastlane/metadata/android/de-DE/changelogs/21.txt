@@ -1,0 +1,2 @@
+Neu: Nextcloud und WebDAV mit eigener Zertifizierungsstelle – eine selbst auf dem Gerät installierte Root-CA wird jetzt anerkannt. Der Verbindungstest sagt, wo man sie einspielt.
+GPG-Schlüssel lassen sich auch einspielen, wenn sie ohne --armor (binär) exportiert wurden.

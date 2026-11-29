@@ -1,4 +1,7 @@
 [
+  {"version": "2.6", "code": 21, "items": [
+    {"title": "Autoridad de certificación propia", "text": "Si tu Nextcloud o tu servidor WebDAV usa un certificado de tu propia CA raíz, instálala una vez en los ajustes de Android (Seguridad → Cifrado → Instalar un certificado → Certificado de CA). Después la app se conecta."}
+  ]},
   {"version": "2.5", "code": 20, "items": [
     {"title": "Carpeta local como destino de sincronización", "text": "Además de Nextcloud, WebDAV y SMB se puede elegir una carpeta del dispositivo, por ejemplo la carpeta de una app de sincronización como Syncthing. Dentro eliges el archivo de KMyMoney como siempre; la exportación, las copias de seguridad y los justificantes funcionan igual."},
     {"title": "Moneda extranjera y fecha de cotización", "text": "La app convierte los valores y las cuentas en moneda extranjera a la moneda base con los tipos de cambio de KMyMoney, para que cuadren el total de la cartera, el total general y la evolución del patrimonio. La vista de cartera muestra la fecha de cada cotización."},

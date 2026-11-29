@@ -1,0 +1,2 @@
+Nuevo: Nextcloud y WebDAV con una autoridad de certificación propia – ahora se acepta una CA raíz que hayas instalado tú mismo en el dispositivo. La prueba de conexión indica dónde instalarla.
+Las claves GPG también se pueden importar si se exportaron sin --armor (en binario).

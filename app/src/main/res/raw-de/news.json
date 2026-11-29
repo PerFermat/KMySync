@@ -1,4 +1,7 @@
 [
+  {"version": "2.6", "code": 21, "items": [
+    {"title": "Eigene Zertifizierungsstelle", "text": "Läuft deine Nextcloud oder dein WebDAV-Server mit einem Zertifikat deiner eigenen Root-CA, spiel diese einmal in den Android-Einstellungen ein (Sicherheit → Verschlüsselung → Zertifikat installieren → CA-Zertifikat). Danach verbindet sich die App."}
+  ]},
   {"version": "2.5", "code": 20, "items": [
     {"title": "Lokaler Ordner als Sync-Ziel", "text": "Neben Nextcloud, WebDAV und SMB lässt sich ein Ordner auf dem Gerät wählen, etwa der Ordner einer Sync-App wie Syncthing. Darin wählst du die KMyMoney-Datei wie gewohnt; Export, Sicherungen und Belege laufen dort genauso."},
     {"title": "Fremdwährung und Kursdatum", "text": "Wertpapiere und Konten in Fremdwährung rechnet die App mit den Devisenkursen aus KMyMoney in die Basiswährung um – so stimmen Depotsumme, Gesamtsumme und Vermögensverlauf. Die Depot-Ansicht zeigt zu jedem Kurs sein Datum."},
