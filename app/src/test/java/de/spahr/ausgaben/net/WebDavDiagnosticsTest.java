@@ -141,6 +141,11 @@ public class WebDavDiagnosticsTest {
                 .contains("nicht auflösbar"));
         assertTrue(WebDavDiagnostics.netzgrund(new javax.net.ssl.SSLHandshakeException("abgelaufen"))
                 .contains("Zertifikat"));
+        // Eigene Root-CA (Issue #14): Android kennt die ausstellende Stelle nicht.
+        String unbekannt = WebDavDiagnostics.netzgrund(new javax.net.ssl.SSLHandshakeException(
+                "java.security.cert.CertPathValidatorException: Trust anchor for certification path not found."));
+        assertTrue(unbekannt.contains("Trust anchor"));
+        assertTrue(unbekannt.contains("CA-Zertifikat"));
         assertTrue(WebDavDiagnostics.netzgrund(new java.net.SocketTimeoutException())
                 .contains("Wartezeit"));
         assertTrue(WebDavDiagnostics.netzgrund(new java.net.ConnectException())

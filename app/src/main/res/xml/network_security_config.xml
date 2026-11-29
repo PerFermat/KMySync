@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Neben den System-CAs auch selbst installierten vertrauen (Issue #14): Wer Nextcloud oder WebDAV mit
+    einer eigenen Root-CA betreibt, spielt sie in den Android-Einstellungen ein. Klartext bleibt verboten.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

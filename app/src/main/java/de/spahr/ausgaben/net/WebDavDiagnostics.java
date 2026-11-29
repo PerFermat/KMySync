@@ -461,6 +461,16 @@ public final class WebDavDiagnostics {
             return t("der Name ist nicht auflösbar – Schreibweise, DNS oder gar keine Verbindung",
                     "the name cannot be resolved – spelling, DNS, or no connection at all");
         }
+        if (e instanceof SSLException && String.valueOf(e.getMessage()).contains("Trust anchor")) {
+            // Die ausstellende Stelle ist Android unbekannt, typisch für eine eigene Root-CA.
+            return Diagnostics.shorten(e.getMessage())
+                    + t(" – die Stelle, die das Zertifikat ausgestellt hat, ist dem Gerät unbekannt. Eine"
+                            + " eigene Root-CA in den Android-Einstellungen unter Sicherheit → Verschlüsselung"
+                            + " → Zertifikat installieren → CA-Zertifikat einspielen",
+                        " – the authority that issued the certificate is unknown to the device. Install your"
+                            + " own root CA in the Android settings under Security → Encryption → Install a"
+                            + " certificate → CA certificate");
+        }
         if (e instanceof SSLException) {
             return Diagnostics.shorten(e.getMessage())
                     + t(" – das Zertifikat wird nicht angenommen (abgelaufen, selbst ausgestellt"

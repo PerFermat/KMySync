@@ -2246,6 +2246,11 @@
       "text": "<b>Belegordner</b>: der Ordner neben der KMyMoney-Datei, in dem die Belegfotos liegen – Vorgabe «Belege»; halten mehrere Profile ihre Datei im selben Ordner, gibt man jedem einen eigenen Namen, sonst hielte jedes Profil die Belege des anderen für herrenlos."
     },
     {
+      "type": "p",
+      "id": "b-0188b",
+      "text": "<b>Eigene Zertifizierungsstelle:</b> Ist das Zertifikat Ihres Servers mit einer eigenen Root-CA signiert, spielen Sie diese einmal auf dem Gerät ein: Android-Einstellungen → Sicherheit → Verschlüsselung → Zertifikat installieren → <b>CA-Zertifikat</b> (die Bezeichnungen weichen je nach Hersteller leicht ab). Danach nimmt die App das Zertifikat an. Eine Möglichkeit, die Prüfung ganz abzuschalten, gibt es bewusst nicht – sonst könnte jeder im selben Netz Zugangsdaten und Finanzdatei mitlesen."
+    },
+    {
       "type": "h2",
       "id": "b-0189",
       "text": "SMB/Samba einrichten (Assistent)"
