@@ -12,6 +12,10 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import okhttp3.Credentials;
 import okhttp3.MediaType;
@@ -61,7 +65,7 @@ public class NextcloudUploader {
      */
     public void upload(String baseUrl, String user, String password, String folder,
                        String fileName, String content) throws IOException {
-        String url = buildUrl(baseUrl, user, folder, fileName);
+        String url = buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fileName);
 
         RequestBody body = RequestBody.create(content.getBytes(StandardCharsets.UTF_8), CSV);
         Request request = new Request.Builder()
@@ -91,7 +95,7 @@ public class NextcloudUploader {
      */
     public void uploadBytes(String baseUrl, String user, String password, String folder,
                             String fileName, byte[] content, String expectedEtag) throws IOException {
-        String url = buildUrl(baseUrl, user, folder, fileName);
+        String url = buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fileName);
         RequestBody body = RequestBody.create(content, OCTET);
         Request.Builder builder = new Request.Builder()
                 .url(url)
@@ -116,7 +120,7 @@ public class NextcloudUploader {
      */
     public String etag(String baseUrl, String user, String password, String folder, String fileName)
             throws IOException {
-        String url = buildUrl(baseUrl, user, folder, fileName);
+        String url = buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fileName);
         String body = "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\">"
                 + "<d:prop><d:getetag/></d:prop></d:propfind>";
         Request request = new Request.Builder()
@@ -171,7 +175,7 @@ public class NextcloudUploader {
      */
     public void createFolder(String baseUrl, String user, String password, String folder)
             throws IOException {
-        String url = buildFolderUrl(baseUrl, user, folder);
+        String url = buildFolderUrl(baseUrl, pfadName(baseUrl, user, password), folder);
         Request request = new Request.Builder()
                 .url(url)
                 .header("Authorization", Credentials.basic(user, password))
@@ -194,9 +198,9 @@ public class NextcloudUploader {
     public void move(String baseUrl, String user, String password, String fromFolder,
                      String fromName, String toFolder, String toName) throws IOException {
         Request request = new Request.Builder()
-                .url(buildUrl(baseUrl, user, fromFolder, fromName))
+                .url(buildUrl(baseUrl, pfadName(baseUrl, user, password), fromFolder, fromName))
                 .header("Authorization", Credentials.basic(user, password))
-                .header("Destination", buildUrl(baseUrl, user, toFolder, toName))
+                .header("Destination", buildUrl(baseUrl, pfadName(baseUrl, user, password), toFolder, toName))
                 .header("Overwrite", "T")
                 .method("MOVE", null)
                 .build();
@@ -211,9 +215,9 @@ public class NextcloudUploader {
     public void copy(String baseUrl, String user, String password, String fromFolder,
                      String fromName, String toFolder, String toName) throws IOException {
         Request request = new Request.Builder()
-                .url(buildUrl(baseUrl, user, fromFolder, fromName))
+                .url(buildUrl(baseUrl, pfadName(baseUrl, user, password), fromFolder, fromName))
                 .header("Authorization", Credentials.basic(user, password))
-                .header("Destination", buildUrl(baseUrl, user, toFolder, toName))
+                .header("Destination", buildUrl(baseUrl, pfadName(baseUrl, user, password), toFolder, toName))
                 .header("Overwrite", "F")
                 .method("COPY", null)
                 .build();
@@ -236,9 +240,9 @@ public class NextcloudUploader {
     public void moveNoReplace(String baseUrl, String user, String password, String folder,
                               String fromName, String toName, String expectedEtag) throws IOException {
         Request.Builder builder = new Request.Builder()
-                .url(buildUrl(baseUrl, user, folder, fromName))
+                .url(buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fromName))
                 .header("Authorization", Credentials.basic(user, password))
-                .header("Destination", buildUrl(baseUrl, user, folder, toName))
+                .header("Destination", buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, toName))
                 .header("Overwrite", "F")
                 .method("MOVE", null);
         if (expectedEtag != null && !expectedEtag.isEmpty()) {
@@ -258,7 +262,7 @@ public class NextcloudUploader {
     /** Größe der Datei per PROPFIND (Depth 0); {@code -1}, wenn der Server keine nennt. */
     public long contentLength(String baseUrl, String user, String password, String folder,
                               String fileName) throws IOException {
-        String url = buildUrl(baseUrl, user, folder, fileName);
+        String url = buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fileName);
         String body = "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\">"
                 + "<d:prop><d:getcontentlength/></d:prop></d:propfind>";
         Request request = new Request.Builder()
@@ -306,7 +310,7 @@ public class NextcloudUploader {
     public void delete(String baseUrl, String user, String password, String folder, String fileName)
             throws IOException {
         Request request = new Request.Builder()
-                .url(buildUrl(baseUrl, user, folder, fileName))
+                .url(buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fileName))
                 .header("Authorization", Credentials.basic(user, password))
                 .delete()
                 .build();
@@ -324,7 +328,7 @@ public class NextcloudUploader {
      */
     public List<String> listFiles(String baseUrl, String user, String password, String folder,
                                   String ext) throws IOException {
-        String url = buildFolderUrl(baseUrl, user, folder);
+        String url = buildFolderUrl(baseUrl, pfadName(baseUrl, user, password), folder);
         String body = "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\">"
                 + "<d:prop><d:resourcetype/></d:prop></d:propfind>";
         Request request = new Request.Builder()
@@ -347,7 +351,7 @@ public class NextcloudUploader {
     /** Listet die Unterordner-Namen im angegebenen Ordner (ohne Dateien, ohne den Ordner selbst). */
     public List<String> listFolders(String baseUrl, String user, String password, String folder)
             throws IOException {
-        String url = buildFolderUrl(baseUrl, user, folder);
+        String url = buildFolderUrl(baseUrl, pfadName(baseUrl, user, password), folder);
         String body = "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\">"
                 + "<d:prop><d:resourcetype/></d:prop></d:propfind>";
         Request request = new Request.Builder()
@@ -370,7 +374,7 @@ public class NextcloudUploader {
     /** Lädt den Textinhalt einer Datei aus dem Ordner herunter. */
     public String downloadText(String baseUrl, String user, String password, String folder,
                                String fileName) throws IOException {
-        String url = buildUrl(baseUrl, user, folder, fileName);
+        String url = buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fileName);
         Request request = new Request.Builder()
                 .url(url)
                 .header("Authorization", Credentials.basic(user, password))
@@ -401,7 +405,7 @@ public class NextcloudUploader {
     public byte[] downloadBytes(String baseUrl, String user, String password, String folder,
                                 String fileName, de.spahr.ausgaben.util.ProgressListener listener)
             throws IOException {
-        String url = buildUrl(baseUrl, user, folder, fileName);
+        String url = buildUrl(baseUrl, pfadName(baseUrl, user, password), folder, fileName);
         Request request = new Request.Builder()
                 .url(url)
                 .header("Authorization", Credentials.basic(user, password))
@@ -580,14 +584,97 @@ public class NextcloudUploader {
      * eingetragene Basis-URL selbst (der Nutzer gibt dort die vollständige DAV-Wurzel an).
      */
     String rootUrl(String baseUrl, String user) {
-        String base = baseUrl.trim();
-        while (base.endsWith("/")) {
-            base = base.substring(0, base.length() - 1);
-        }
+        String base = basis(baseUrl);
         if (nextcloudLayout) {
             return base + "/remote.php/dav/files/" + encodePath(user);
         }
         return base;
+    }
+
+    private static String basis(String baseUrl) {
+        String base = baseUrl.trim();
+        while (base.endsWith("/")) {
+            base = base.substring(0, base.length() - 1);
+        }
+        return base;
+    }
+
+    /** Server + Anmeldename → interne Benutzerkennung, solange die App läuft; siehe {@link #pfadName}. */
+    private static final Map<String, String> KENNUNGEN = new ConcurrentHashMap<>();
+
+    private static final Pattern PRINCIPAL = Pattern.compile(
+            "current-user-principal[^>]*>\\s*<(?:[\\w-]+:)?href[^>]*>([^<]*)<", Pattern.DOTALL);
+
+    /**
+     * Der Benutzer im Pfad {@code /remote.php/dav/files/<…>}. Bei Nextcloud ist das die interne
+     * Kennung; bei einer Anmeldung über LDAP oder mit der E-Mail-Adresse weicht sie vom Anmeldenamen
+     * ab (Issue #14). Die App fragt sie einmal per {@code current-user-principal} ab, wie DAVx⁵.
+     * Antwortet der Server ohne Kennung, bleibt es beim eingetragenen Namen; ein Netz- oder
+     * Anmeldefehler wird nicht gemerkt, damit der nächste Versuch neu fragt.
+     */
+    String pfadName(String baseUrl, String user, String password) {
+        if (!nextcloudLayout || user == null || user.isEmpty() || baseUrl == null) {
+            return user;
+        }
+        String key = basis(baseUrl) + "\n" + user;
+        String bekannt = KENNUNGEN.get(key);
+        if (bekannt != null) {
+            return bekannt;
+        }
+        String body = "<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\">"
+                + "<d:prop><d:current-user-principal/></d:prop></d:propfind>";
+        try {
+            Request request = new Request.Builder()
+                    .url(basis(baseUrl) + "/remote.php/dav/")
+                    .header("Authorization", Credentials.basic(user, password == null ? "" : password))
+                    .header("Depth", "0")
+                    .method("PROPFIND", RequestBody.create(body, XML))
+                    .build();
+            try (Response response = client.newCall(request).execute()) {
+                int code = response.code();
+                if (code == 401 || code == 403 || code >= 500) {
+                    return user;
+                }
+                ResponseBody rb = response.body();
+                String kennung = response.isSuccessful() && rb != null ? principalKennung(rb.string()) : null;
+                String ergebnis = kennung == null || kennung.isEmpty() ? user : kennung;
+                KENNUNGEN.put(key, ergebnis);
+                return ergebnis;
+            }
+        } catch (IOException | RuntimeException e) {
+            return user;
+        }
+    }
+
+    /**
+     * Die Kennung aus einer Antwort auf {@code current-user-principal}, bei Nextcloud
+     * {@code /remote.php/dav/principals/users/<Kennung>/}; {@code null}, wenn keine darin steht.
+     */
+    static String principalKennung(String xml) {
+        if (xml == null) {
+            return null;
+        }
+        Matcher m = PRINCIPAL.matcher(xml);
+        if (!m.find()) {
+            return null;
+        }
+        String href = m.group(1).trim();
+        int i = href.indexOf("/principals/users/");
+        if (i < 0) {
+            return null;
+        }
+        String rest = href.substring(i + "/principals/users/".length());
+        while (rest.endsWith("/")) {
+            rest = rest.substring(0, rest.length() - 1);
+        }
+        if (rest.isEmpty() || rest.contains("/")) {
+            return null;
+        }
+        try {
+            return URLDecoder.decode(rest.replace("+", "%2B"), "UTF-8");
+        } catch (Exception e) {
+            return rest;
+        }
     }
 
     /** Hängt die (bereinigten) Ordner-Segmente an den Builder an. */

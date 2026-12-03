@@ -188,19 +188,27 @@ public final class WebDavDiagnostics {
             options.close();
         }
 
-        // 4. Anmelden: PROPFIND Depth 0 auf die Wurzel. Erst hier zählt das Passwort.
+        // 4. Anmelden: PROPFIND Depth 0 auf die Wurzel. Erst hier zählt das Passwort. Bei Nextcloud
+        // steht im Pfad die interne Kennung, die bei LDAP vom Anmeldenamen abweicht (Issue #14).
         log.begin(t("Anmelden", "Sign in"));
+        String pfadUser = urls.pfadName(base, user == null ? "" : user, password);
+        boolean eigeneKennung = nextcloudLayout && pfadUser != null && !pfadUser.equals(user);
+        if (eigeneKennung) {
+            root = urls.rootUrl(base, pfadUser);
+        }
         try {
             propfind(root + "/", user, password, "0",
                     "<d:prop><d:resourcetype/></d:prop>");
-            log.ok("");
+            log.ok(eigeneKennung ? t("interne Benutzerkennung weicht vom Anmeldenamen ab und wird"
+                            + " im Pfad verwendet", "internal user ID differs from the login name and is"
+                            + " used in the path") : "");
         } catch (Exception e) {
             log.fail(grundMitDeutung(e, anmeldeDeutung(code(e), nextcloudLayout)));
             return log.steps();
         }
 
         // 5. Zielordner lesen.
-        String folderUrl = urls.buildFolderUrl(base, user == null ? "" : user, folder);
+        String folderUrl = urls.buildFolderUrl(base, pfadUser == null ? "" : pfadUser, folder);
         String ordner = folder == null || folder.trim().isEmpty()
                 ? t("die Wurzel", "the root") : "„" + folder + "\"";
         log.begin(t("Ordner " + ordner + " lesen", "Read folder " + ordner));
@@ -215,10 +223,10 @@ public final class WebDavDiagnostics {
             return log.steps();
         }
 
-        writeRenameCleanup(urls, base, user, password, folder, log);
+        writeRenameCleanup(urls, base, user, pfadUser, password, folder, log);
 
         if (file != null && !file.trim().isEmpty()) {
-            dateiUndVersion(urls, base, user, password, folder, file.trim(), log);
+            dateiUndVersion(urls, base, user, pfadUser, password, folder, file.trim(), log);
         }
         return log.steps();
     }
@@ -231,9 +239,9 @@ public final class WebDavDiagnostics {
      * echten Übertragen auf.
      */
     private static void writeRenameCleanup(NextcloudUploader urls, String base, String user,
-                                           String password, String folder, Log log) {
+                                           String pfadUser, String password, String folder, Log log) {
         String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
-        String u = user == null ? "" : user;
+        String u = pfadUser == null ? "" : pfadUser;
         String fromName = Diagnostics.probeName(stamp);
         String toName = Diagnostics.renamedProbeName(stamp);
         String from = urls.buildUrl(base, u, folder, fromName);
@@ -281,8 +289,9 @@ public final class WebDavDiagnostics {
      * {@link WebDavStorage#fileVersion} und {@link SafeReplace}).
      */
     private static void dateiUndVersion(NextcloudUploader urls, String base, String user,
-                                        String password, String folder, String file, Log log) {
-        String url = urls.buildUrl(base, user == null ? "" : user, folder, file);
+                                        String pfadUser, String password, String folder, String file,
+                                        Log log) {
+        String url = urls.buildUrl(base, pfadUser == null ? "" : pfadUser, folder, file);
         log.begin(t("Datei „" + file + "\" prüfen", "Check file \"" + file + "\""));
         String xml;
         try {

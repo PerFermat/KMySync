@@ -2228,7 +2228,7 @@
       "type": "bullets",
       "id": "b-0188",
       "items": [
-        "<b>Nextcloud</b>: base URL of the server + app password (Nextcloud → Security → App password).",
+        "<b>Nextcloud</b>: base URL of the server + app password (Nextcloud → Security → App password). The login name is enough as user name, also when signing in via LDAP or with the e-mail address – the app asks the server itself for the internal user ID used in the path.",
         "<b>WebDAV (generic)</b>: full DAV root URL, auth via HTTP basic.",
         "<b>SMB/Samba</b>: set up through a <b>wizard</b> – see below. SMB2/3.",
         "<b>Local folder (on this device)</b>: no server. <b>«Choose folder…»</b> opens Android's folder picker; in it you choose the KMyMoney file as usual. Meant for a folder that a sync app such as Syncthing keeps in step with the computer. Export, backups and receipts work there just the same, and «Test connection» checks the access grant, reading and writing.",

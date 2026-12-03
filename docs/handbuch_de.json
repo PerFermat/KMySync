@@ -2233,7 +2233,7 @@
       "type": "bullets",
       "id": "b-0188",
       "items": [
-        "<b>Nextcloud</b>: Basis-URL des Servers + App-Passwort (Nextcloud → Sicherheit → App-Passwort).",
+        "<b>Nextcloud</b>: Basis-URL des Servers + App-Passwort (Nextcloud → Sicherheit → App-Passwort). Als Benutzername genügt der Anmeldename, auch bei Anmeldung über LDAP oder mit der E-Mail-Adresse – die interne Benutzerkennung für den Pfad fragt die App selbst beim Server ab.",
         "<b>WebDAV (generisch)</b>: vollständige DAV-Wurzel-URL, Auth per HTTP-Basic.",
         "<b>SMB/Samba</b>: wird per <b>Assistent</b> eingerichtet – siehe unten. SMB2/3.",
         "<b>Lokaler Ordner (auf diesem Gerät)</b>: kein Server. <b>«Ordner wählen…»</b> öffnet die Ordnerauswahl von Android; darin wählen Sie die KMyMoney-Datei wie gewohnt. Gedacht für einen Ordner, den eine Sync-App wie Syncthing mit dem Rechner abgleicht. Export, Sicherungen und Belege laufen dort genauso, und «Verbindung testen» prüft Freigabe, Lesen und Schreiben.",
