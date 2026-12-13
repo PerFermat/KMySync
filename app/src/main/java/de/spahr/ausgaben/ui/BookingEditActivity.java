@@ -976,7 +976,23 @@ public class BookingEditActivity extends LocalizedActivity implements HostedDial
         if (readOnly) {
             applyReadOnly();
         }
+        applyMixedSplitLock(b);
         applyNotesOnlyIfNeeded();
+    }
+
+    /**
+     * Mischbuchung aus KMyMoney (Kategorien und Umbuchung in einer Transaktion, Issue #22): wie eine
+     * Wertpapier-Buchung nur Notiz, Stichwörter und Beleg änderbar, Löschen nicht – die App kann so eine
+     * Transaktion nicht neu bauen, und Löschen träfe auch die Seite des anderen Kontos.
+     */
+    private void applyMixedSplitLock(Booking b) {
+        if (!b.mixedSplit || readOnly || csvLocked || notesOnly) {
+            return;
+        }
+        android.widget.TextView hint = findViewById(R.id.textReconciledHint);
+        hint.setText(R.string.mixed_split_locked);
+        hint.setVisibility(View.VISIBLE);
+        lockAsSecurityBooking();
     }
 
     /**
@@ -1474,7 +1490,11 @@ public class BookingEditActivity extends LocalizedActivity implements HostedDial
             for (int idx = 0; idx < splits.size(); idx++) {
                 BookingSplit s = splits.get(idx);
                 long part;
-                if (idx < splits.size() - 1 && templateAmount != 0) {
+                if (booking != null && booking.mixedSplit && booking.id != 0) {
+                    // Mischbuchung: die Teile tragen ihre echten Beträge; ihre Summe weicht um die
+                    // Umbuchung vom Gesamtbetrag ab und wird nicht darauf hingebogen.
+                    part = s.amountCents;
+                } else if (idx < splits.size() - 1 && templateAmount != 0) {
                     part = Math.round((double) s.amountCents * total / templateAmount);
                     assigned += part;
                 } else {

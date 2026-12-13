@@ -715,6 +715,7 @@
     <string name="kmy_edited_not_found">Bearbeitete Buchungen, die in der Datei nicht zu finden waren: %1$d – sie bleiben „bearbeitet“.</string>
     <string name="kmy_reconciled_skipped">In KMyMoney inzwischen abgeglichen – Änderung nicht übertragen (%1$d): %2$s. Bitte zuerst importieren; danach ist die Buchung in der App gesperrt und kann nur noch in KMyMoney bearbeitet werden.</string>
     <string name="reconciled_locked">Diese Buchung ist in KMyMoney abgeglichen und kann nur dort bearbeitet werden.</string>
+    <string name="mixed_split_locked">Diese Transaktion verbindet in KMyMoney Kategorien mit einer Umbuchung zwischen Konten. Betrag, Konten und Kategorien lassen sich nur dort ändern, Notiz und Stichwörter auch hier.</string>
     <string name="reconciled_badge">In KMyMoney abgeglichen</string>
     <string name="export_locked">Ein Export läuft – diese Buchung lässt sich danach wieder bearbeiten.</string>
     <string name="kmy_progress_readback">Lese die geschriebene Datei zurück…</string>

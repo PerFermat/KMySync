@@ -514,7 +514,7 @@ public class Repository {
      */
     public void updateNotesAndTags(final Booking booking, final Runnable onDone) {
         executor.execute(() -> {
-            if (abgeglichenGesperrt(booking.id)) {
+            if (notizGesperrt(booking.id)) {
                 return;
             }
             applyEditStatus(booking);
@@ -560,6 +560,19 @@ public class Repository {
      * Meldung. Läuft auf dem Executor-Thread.
      */
     private boolean abgeglichenGesperrt(long id) {
+        int grund = strukturSperrgrund(bookingDao.getById(id));
+        if (grund == 0) {
+            return false;
+        }
+        meldeGesperrt(appContext, mainHandler, grund);
+        return true;
+    }
+
+    /**
+     * Wie {@link #abgeglichenGesperrt}, aber für eine Änderung, die nur Notiz und Stichwörter anfasst:
+     * die ist auch an einer Mischbuchung ({@link Booking#mixedSplit}) erlaubt.
+     */
+    private boolean notizGesperrt(long id) {
         int grund = sperrgrund(bookingDao.getById(id));
         if (grund == 0) {
             return false;
@@ -583,13 +596,25 @@ public class Repository {
         return 0;
     }
 
+    /**
+     * Wie {@link #sperrgrund}, für Änderungen an Betrag, Konten, Kategorien oder fürs Löschen: Dazu kommt
+     * die Mischbuchung aus KMyMoney (Issue #22), die die App nicht verlustfrei neu bauen kann.
+     */
+    static int strukturSperrgrund(Booking b) {
+        int grund = sperrgrund(b);
+        if (grund != 0) {
+            return grund;
+        }
+        return b != null && b.mixedSplit ? de.spahr.ausgaben.R.string.mixed_split_locked : 0;
+    }
+
     /** Wie {@link #abgeglichenGesperrt}, für eine Umbuchung: es genügt, dass eine ihrer Zeilen gesperrt ist. */
     private boolean umbuchungGesperrt(String group, long fallbackId) {
         if (group == null || group.isEmpty()) {
             return abgeglichenGesperrt(fallbackId);
         }
         for (Booking b : bookingDao.getByTransferGroup(group)) {
-            int grund = sperrgrund(b);
+            int grund = strukturSperrgrund(b);
             if (grund != 0) {
                 meldeGesperrt(appContext, mainHandler, grund);
                 return true;

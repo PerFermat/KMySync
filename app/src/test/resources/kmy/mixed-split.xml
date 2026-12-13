@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE KMYMONEY-FILE>
+<!-- Mischbuchungen (Issue #22): Kategorien und eine Umbuchung in einer Transaktion.
+     T…1: Girokonto −385, Bargeld −5, Miete +350, Strom +40.
+     T…2: Girokonto −95, Bargeld −5, nur eine Kategorie (Miete +100).
+     T…3: gewöhnliche Splitbuchung ohne Umbuchung (Girokonto −30, Miete +20, Strom +10). -->
+<KMYMONEY-FILE>
+  <FILEINFO>
+    <CREATION_DATE date="2026-01-01"/>
+    <LAST_MODIFIED_DATE date="2026-01-01"/>
+    <VERSION id="1"/>
+    <FIXVERSION id="11"/>
+  </FILEINFO>
+  <PAYEES count="1">
+    <PAYEE id="P000001" name="Vermieter" email="" reference="" matchingenabled="0">
+      <ADDRESS postcode="" city="" street="" telephone="" state=""/>
+    </PAYEE>
+  </PAYEES>
+  <ACCOUNTS count="4">
+    <ACCOUNT id="A000001" parentaccount="AStd::Asset" lastreconciled="" lastmodified="2026-01-01" institution="" opened="2026-01-01" number="" type="1" name="Girokonto" description="" currency="EUR"/>
+    <ACCOUNT id="A000002" parentaccount="AStd::Asset" lastreconciled="" lastmodified="2026-01-01" institution="" opened="2026-01-01" number="" type="3" name="Bargeld" description="" currency="EUR"/>
+    <ACCOUNT id="A000003" parentaccount="AStd::Expense" lastreconciled="" lastmodified="2026-01-01" institution="" opened="2026-01-01" number="" type="13" name="Miete" description="" currency="EUR"/>
+    <ACCOUNT id="A000004" parentaccount="AStd::Expense" lastreconciled="" lastmodified="2026-01-01" institution="" opened="2026-01-01" number="" type="13" name="Strom" description="" currency="EUR"/>
+  </ACCOUNTS>
+  <TRANSACTIONS count="3">
+    <TRANSACTION id="T000000000000000001" postdate="2026-01-05" memo="" entrydate="2026-01-05" commodity="EUR">
+      <SPLITS>
+        <SPLIT id="S0001" payee="P000001" reconciledate="" action="" reconcileflag="0" value="-38500/100" shares="-38500/100" price="1/1" memo="" account="A000001" number="" bankid=""/>
+        <SPLIT id="S0002" payee="P000001" reconciledate="" action="" reconcileflag="0" value="35000/100" shares="35000/100" price="1/1" memo="" account="A000003" number="" bankid=""/>
+        <SPLIT id="S0003" payee="P000001" reconciledate="" action="" reconcileflag="0" value="4000/100" shares="4000/100" price="1/1" memo="" account="A000004" number="" bankid=""/>
+        <SPLIT id="S0004" payee="P000001" reconciledate="" action="" reconcileflag="0" value="-500/100" shares="-500/100" price="1/1" memo="" account="A000002" number="" bankid=""/>
+      </SPLITS>
+    </TRANSACTION>
+    <TRANSACTION id="T000000000000000002" postdate="2026-01-06" memo="" entrydate="2026-01-06" commodity="EUR">
+      <SPLITS>
+        <SPLIT id="S0001" payee="P000001" reconciledate="" action="" reconcileflag="0" value="-9500/100" shares="-9500/100" price="1/1" memo="" account="A000001" number="" bankid=""/>
+        <SPLIT id="S0002" payee="P000001" reconciledate="" action="" reconcileflag="0" value="-500/100" shares="-500/100" price="1/1" memo="" account="A000002" number="" bankid=""/>
+        <SPLIT id="S0003" payee="P000001" reconciledate="" action="" reconcileflag="0" value="10000/100" shares="10000/100" price="1/1" memo="" account="A000003" number="" bankid=""/>
+      </SPLITS>
+    </TRANSACTION>
+    <TRANSACTION id="T000000000000000003" postdate="2026-01-07" memo="" entrydate="2026-01-07" commodity="EUR">
+      <SPLITS>
+        <SPLIT id="S0001" payee="P000001" reconciledate="" action="" reconcileflag="0" value="-3000/100" shares="-3000/100" price="1/1" memo="" account="A000001" number="" bankid=""/>
+        <SPLIT id="S0002" payee="P000001" reconciledate="" action="" reconcileflag="0" value="2000/100" shares="2000/100" price="1/1" memo="" account="A000003" number="" bankid=""/>
+        <SPLIT id="S0003" payee="P000001" reconciledate="" action="" reconcileflag="0" value="1000/100" shares="1000/100" price="1/1" memo="" account="A000004" number="" bankid=""/>
+      </SPLITS>
+    </TRANSACTION>
+  </TRANSACTIONS>
+  <SCHEDULES/>
+  <SECURITIES/>
+  <CURRENCIES count="1">
+    <CURRENCY id="EUR" name="Euro" symbol="€" type="3" saf="100" pp="4" scf="100" rounding-method="0"/>
+  </CURRENCIES>
+  <PRICES/>
+  <BUDGETS/>
+  <KEYVALUEPAIRS>
+    <PAIR key="kmm-baseCurrency" value="EUR"/>
+  </KEYVALUEPAIRS>
+</KMYMONEY-FILE>

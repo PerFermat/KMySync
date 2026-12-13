@@ -818,6 +818,55 @@ public class KmyImporter {
             return b;
         }
 
+        // Mischbuchung (Issue #22): Kategorien und Umbuchung in einer Transaktion. Die Kategorien gehören
+        // genau einem Konto (dem Besitzer); jedes andere sieht eine reine Umbuchung zu ihm.
+        String[] ids = new String[splits.size()];
+        int[] types = new int[splits.size()];
+        long[] values = new long[splits.size()];
+        int ownIndex = -1;
+        for (int i = 0; i < splits.size(); i++) {
+            String[] s = splits.get(i);
+            ids[i] = s[0];
+            types[i] = doc.accountTypeOf(s[0]);
+            values[i] = valueToCents(s[1]); // Transaktionswährung: auf jeder Seite vergleichbar
+            if (s == own) {
+                ownIndex = i;
+            }
+        }
+        if (KmyMischbuchung.gemischt(types, values)) {
+            b.mixedSplit = true;
+            int owner = KmyMischbuchung.besitzer(ids, types, values);
+            if (owner >= 0 && owner != ownIndex) {
+                String[] ownerSplit = splits.get(owner);
+                b.isTransfer = true;
+                b.transferAccount = orEmpty(doc.accountNameById(ownerSplit[0])).trim();
+                b.category = "";
+                String payeeId = !own[2].isEmpty() ? own[2] : ownerSplit[2];
+                b.payee = payeeId.isEmpty() ? "" : orEmpty(doc.payeeName(payeeId));
+                return b;
+            }
+            // Besitzer: alle Kategorien als Teile, mit ihren echten Beträgen. Ihre Summe weicht um die
+            // Umbuchungs-Anteile vom Betrag der Buchung ab – so stimmen Kontostand und Kategorien zugleich.
+            b.parts = new ArrayList<>();
+            BookingSplit main = null;
+            for (String[] cs : categorySplits) {
+                long catValue = inOwnCurrency(cs, own);
+                if (catValue == 0) {
+                    continue;
+                }
+                BookingSplit p = new BookingSplit(0, orEmpty(doc.categoryPath(cs[0])),
+                        b.isIncome ? -catValue : catValue, doc.accountTypeOf(cs[0]) == 12);
+                b.parts.add(p);
+                if (main == null || Math.abs(p.amountCents) > Math.abs(main.amountCents)) {
+                    main = p;
+                }
+            }
+            b.category = main == null ? "" : main.category;
+            b.categoryIsIncome = main == null ? null : main.categoryIsIncome;
+            b.payee = resolveImportPayee(own, categorySplits.get(0), splits);
+            return b;
+        }
+
         // Umbuchung zwischen zwei Konten: genau ein Nicht-Kategorie-Gegenkonto, keine Kategorien.
         if (categorySplits.isEmpty() && nonCatCounters.size() == 1) {
             String[] counterSplit = nonCatCounters.get(0);

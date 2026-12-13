@@ -17,7 +17,7 @@ import de.spahr.ausgaben.settings.ProfileManager;
         AnalysisExtra.class, SecurityTxValueOverride.class, KmyPendingDelete.class, SecurityPrice.class,
         ScheduledAdvance.class, AccountGroup.class, AccountGroupMember.class, AccountKindOrder.class,
         Tag.class, SecurityTxSplit.class, NotificationTemplateRow.class, FxRate.class},
-        version = 59, exportSchema = true)
+        version = 60, exportSchema = true)
 public abstract class AppDatabase extends RoomDatabase {
 
     /** v1 → v2: Notiz-Spalte ergänzen (bestehende Buchungen bleiben erhalten). */
@@ -825,6 +825,18 @@ public abstract class AppDatabase extends RoomDatabase {
         }
     };
 
+    /**
+     * v59 → v60: {@code booking.mixed_split} markiert Buchungen aus einer KMyMoney-Transaktion, die
+     * Kategorien und eine Umbuchung vereint (Issue #22) – sie sind bis auf Notiz und Stichwörter
+     * gesperrt. Bestehende Zeilen starten mit 0; das nächste Einlesen setzt den wirklichen Stand.
+     */
+    static final Migration MIGRATION_59_60 = new Migration(59, 60) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE booking ADD COLUMN mixed_split INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
     public abstract BookingDao bookingDao();
 
     public abstract FxRateDao fxRateDao();
@@ -901,7 +913,8 @@ public abstract class AppDatabase extends RoomDatabase {
                                 MIGRATION_47_48, MIGRATION_48_49, MIGRATION_49_50,
                                 MIGRATION_50_51, MIGRATION_51_52, MIGRATION_52_53,
                                 MIGRATION_53_54, MIGRATION_54_55, MIGRATION_55_56,
-                                MIGRATION_56_57, MIGRATION_57_58, MIGRATION_58_59)
+                                MIGRATION_56_57, MIGRATION_57_58, MIGRATION_58_59,
+                                MIGRATION_59_60)
                         .build();
             }
             return instance;

@@ -1,0 +1,196 @@
+package de.spahr.ausgaben.export;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.content.Context;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+import de.spahr.ausgaben.db.Booking;
+
+/**
+ * Mischbuchungen aus KMyMoney (Issue #22): Kategorien und eine Umbuchung in einer Transaktion.
+ * Grundlage ist {@code src/test/resources/kmy/mixed-split.xml}.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class KmyMischbuchungTest {
+
+    private static final String T1 = "T000000000000000001";
+
+    private final Context ctx = ApplicationProvider.getApplicationContext();
+
+    private KmyDocument doc() throws Exception {
+        return new KmyDocument(KmyRobustnessTest.fixture("mixed-split.xml"), ctx);
+    }
+
+    private static Booking am(List<Booking> liste, String datum) {
+        for (Booking b : liste) {
+            if (b.createdAt == KmyDocument.parseKmyDate(datum)) {
+                return b;
+            }
+        }
+        throw new AssertionError("keine Buchung am " + datum);
+    }
+
+    private static String blockOf(String xml, String txId) {
+        int start = xml.lastIndexOf("<TRANSACTION", xml.indexOf("id=\"" + txId + "\""));
+        return xml.substring(start, xml.indexOf("</TRANSACTION>", start));
+    }
+
+    /** Konto und Betrag jedes Splits, in der Reihenfolge der Datei. */
+    private static String splits(String block) {
+        StringBuilder sb = new StringBuilder();
+        Matcher sp = Pattern.compile("<SPLIT [^>]*>").matcher(block);
+        while (sp.find()) {
+            Matcher a = Pattern.compile(" account=\"([^\"]+)\"").matcher(sp.group());
+            Matcher v = Pattern.compile(" value=\"([^\"]+)\"").matcher(sp.group());
+            assertTrue(a.find());
+            assertTrue(v.find());
+            sb.append(a.group(1)).append('=').append(v.group(1)).append(' ');
+        }
+        return sb.toString().trim();
+    }
+
+    // ---- Import ----
+
+    /** Das Konto mit dem größten Anteil trägt die Kategorien – mit ihren echten Beträgen. */
+    @Test
+    public void besitzerSiehtDieKategorienMitIhrenEchtenBetraegen() throws Exception {
+        Booking b = am(new KmyImporter(doc(), ctx).bookingsForAccount("Girokonto"), "2026-01-05");
+        assertTrue(b.mixedSplit);
+        assertFalse(b.isTransfer);
+        assertFalse(b.isIncome);
+        assertEquals(38500, b.amountCents);
+        assertEquals(2, b.parts.size());
+        assertEquals("Miete", b.parts.get(0).category);
+        assertEquals(35000, b.parts.get(0).amountCents);
+        assertEquals("Strom", b.parts.get(1).category);
+        assertEquals(4000, b.parts.get(1).amountCents);
+        assertEquals("Miete", b.category);
+        assertEquals("Vermieter", b.payee);
+    }
+
+    /** Das andere Konto sieht nur die Umbuchung – keine Kategorie, also auch keine Doppelzählung. */
+    @Test
+    public void dasAndereKontoSiehtNurDieUmbuchung() throws Exception {
+        Booking b = am(new KmyImporter(doc(), ctx).bookingsForAccount("Bargeld"), "2026-01-05");
+        assertTrue(b.mixedSplit);
+        assertTrue(b.isTransfer);
+        assertFalse(b.isIncome);
+        assertEquals(500, b.amountCents);
+        assertEquals("Girokonto", b.transferAccount);
+        assertEquals("", b.category);
+        assertNull(b.parts);
+    }
+
+    /** Mit nur einer Kategorie: ein Teil mit dem vollen Kategoriebetrag, nicht dem Kontobetrag. */
+    @Test
+    public void eineKategorie_bleibtMitIhremVollenBetrag() throws Exception {
+        KmyImporter imp = new KmyImporter(doc(), ctx);
+        Booking giro = am(imp.bookingsForAccount("Girokonto"), "2026-01-06");
+        assertTrue(giro.mixedSplit);
+        assertEquals(9500, giro.amountCents);
+        assertEquals(1, giro.parts.size());
+        assertEquals("Miete", giro.parts.get(0).category);
+        assertEquals(10000, giro.parts.get(0).amountCents);
+        Booking bar = am(imp.bookingsForAccount("Bargeld"), "2026-01-06");
+        assertTrue(bar.isTransfer);
+        assertEquals("Girokonto", bar.transferAccount);
+    }
+
+    @Test
+    public void gewoehnlicheSplitbuchung_bleibtWieSieWar() throws Exception {
+        Booking b = am(new KmyImporter(doc(), ctx).bookingsForAccount("Girokonto"), "2026-01-07");
+        assertFalse(b.mixedSplit);
+        assertEquals(3000, b.amountCents);
+        assertEquals(2, b.parts.size());
+    }
+
+    // ---- Export ----
+
+    private static Booking bearbeitet(String konto, long signiert, String notiz) {
+        Booking b = new Booking();
+        b.id = 7;
+        b.account = konto;
+        b.payee = "Vermieter";
+        b.amountCents = Math.abs(signiert) + 100; // geändert: darf nicht in der Datei landen
+        b.createdAt = KmyDocument.parseKmyDate("2026-01-05");
+        b.note = notiz;
+        b.mixedSplit = true;
+        b.edited = true;
+        b.origAccount = konto;
+        b.origSignedCents = signiert;
+        b.origCreatedAt = b.createdAt;
+        b.origPayee = "Vermieter";
+        return b;
+    }
+
+    private void exportBehaeltAlleSplits(Booking b) throws Exception {
+        KmyDocument d = doc();
+        KmyExporter.Result r = new KmyExporter(d, ctx).build(Collections.emptyList(),
+                Collections.singletonList(b), new HashMap<>());
+        assertEquals(Collections.singletonList(7L), r.writtenIds);
+        String vorher = blockOf(d.xml(), T1);
+        String nachher = blockOf(r.xml, T1);
+        assertEquals(splits(vorher), splits(nachher));
+        assertTrue(nachher, nachher.contains("memo=\"neue Notiz\""));
+        KmyExportCheck.pruefen(d.xml(), r.xml, KmyDocument.gzip(r.xml), r.aenderungen);
+    }
+
+    /** Die Seite mit den Kategorien: neu gebaut fehlte der Bargeld-Split. */
+    @Test
+    public void exportAendertNurDieNotiz_vonDerKategorieSeite() throws Exception {
+        Booking b = bearbeitet("Girokonto", -38500, "neue Notiz");
+        b.category = "Miete";
+        exportBehaeltAlleSplits(b);
+    }
+
+    /** Die Umbuchungs-Seite: neu gebaut wäre daraus eine nackte Umbuchung geworden. */
+    @Test
+    public void exportAendertNurDieNotiz_vonDerUmbuchungsSeite() throws Exception {
+        Booking b = bearbeitet("Bargeld", -500, "neue Notiz");
+        b.isTransfer = true;
+        b.transferAccount = "Girokonto";
+        exportBehaeltAlleSplits(b);
+    }
+
+    // ---- Die Regel ----
+
+    @Test
+    public void regel_erkenntNurEchteMischungen() {
+        // Konto, Konto, Kategorie → gemischt.
+        assertTrue(KmyMischbuchung.gemischt(new int[]{1, 3, 13}, new long[]{-95, -5, 100}));
+        // Gewöhnliche Splitbuchung und gewöhnliche Umbuchung nicht.
+        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 13, 13}, new long[]{-30, 20, 10}));
+        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 3}, new long[]{-10, 10}));
+        // Dividende: Wertpapier-Split ohne Betrag zählt nicht als Konto.
+        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 15, 12}, new long[]{50, 0, -50}));
+        // Wertpapierkauf mit Gebühr hat seine eigene Regel.
+        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 15, 13}, new long[]{-1010, 1000, 10}));
+        // Ein Konto-Split ohne Betrag macht noch keine Umbuchung.
+        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 3, 13}, new long[]{-10, 0, 10}));
+    }
+
+    @Test
+    public void regel_besitzerIstDerGroessteAnteil_beiGleichstandDieKleinereId() {
+        String[] ids = {"A2", "A1", "C"};
+        int[] types = {3, 1, 13};
+        assertEquals(1, KmyMischbuchung.besitzer(ids, types, new long[]{-5, -385, 390}));
+        assertEquals(1, KmyMischbuchung.besitzer(ids, types, new long[]{-50, -50, 100}));
+    }
+}

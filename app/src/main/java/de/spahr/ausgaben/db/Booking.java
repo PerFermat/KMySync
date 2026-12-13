@@ -145,6 +145,15 @@ public class Booking {
     @ColumnInfo(name = "kmy_tx_id")
     public String kmyTxId = "";
 
+    /**
+     * Teil einer KMyMoney-Transaktion, die Kategorien und eine Umbuchung zwischen Konten vereint (siehe
+     * {@code KmyMischbuchung}). Die App kann so eine Transaktion nicht verlustfrei neu bauen: Betrag,
+     * Konten und Kategorien sind gesperrt, nur Notiz und Stichwörter lassen sich ändern; Löschen geht nur
+     * in KMyMoney. Wird bei jedem Einlesen neu gesetzt.
+     */
+    @ColumnInfo(name = "mixed_split", defaultValue = "0")
+    public boolean mixedSplit;
+
     /** Umbuchung (Kontotransfer): dann ist {@link #transferAccount} das Gegenkonto und es gibt keine Kategorie. */
     @ColumnInfo(name = "is_transfer")
     public boolean isTransfer;

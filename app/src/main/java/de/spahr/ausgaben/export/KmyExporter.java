@@ -354,7 +354,8 @@ public class KmyExporter {
                 }
                 continue;
             }
-            if (hasSecuritySplit(found.block)) {
+            if (hasSecuritySplit(found.block) || isMixed(found.block)) {
+                // Wertpapier- oder Mischbuchung (Issue #22): nicht neu bauen, nur Notiz und Stichwörter.
                 xml = found.replacedBy(patchedSplits(found.block, b));
                 result.aenderungen.nurNotiz(found.txId);
             } else {
@@ -704,6 +705,31 @@ public class KmyExporter {
             }
         }
         return false;
+    }
+
+    /**
+     * Vereint die Transaktion Kategorien und eine Umbuchung zwischen Konten ({@link KmyMischbuchung})?
+     * Die App bildet so eine Transaktion nur zum Teil ab; neu gebaut verlöre sie den Split des anderen
+     * Kontos. Entschieden wird an der Datei selbst, nicht an der Buchung – so ist auch eine Buchung
+     * geschützt, die noch vor dieser Regel eingelesen wurde.
+     */
+    private boolean isMixed(String tx) {
+        List<Integer> types = new ArrayList<>();
+        List<Long> cents = new ArrayList<>();
+        Matcher sm = SPLIT_TAG.matcher(tx);
+        while (sm.find()) {
+            Matcher am = ACCOUNT_ATTR.matcher(sm.group());
+            Matcher vm = VALUE_ATTR.matcher(sm.group());
+            types.add(am.find() ? doc.accountTypeOf(am.group(1)) : -1);
+            cents.add(vm.find() ? valueToCents(vm.group(1)) : 0L);
+        }
+        int[] t = new int[types.size()];
+        long[] c = new long[cents.size()];
+        for (int i = 0; i < t.length; i++) {
+            t[i] = types.get(i);
+            c[i] = cents.get(i);
+        }
+        return KmyMischbuchung.gemischt(t, c);
     }
 
     /**
