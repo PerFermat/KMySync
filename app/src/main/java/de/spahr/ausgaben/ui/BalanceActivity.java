@@ -55,6 +55,8 @@ public class BalanceActivity extends LocalizedActivity {
     private final List<String> depotOrder = new ArrayList<>();
     private final Map<String, List<Repository.DepotHolding>> depotHoldings = new LinkedHashMap<>();
     private long total = 0;
+    /** Umrechnung der Fremdwährungskonten für die Summen; {@code null}, bis sie geladen ist. */
+    private de.spahr.ausgaben.db.CurrencyContext currencies;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -85,8 +87,8 @@ public class BalanceActivity extends LocalizedActivity {
     }
 
     private void refresh() {
-        repository.getTotalBalance(t -> {
-            total = t;
+        repository.getCurrencyContext(cc -> {
+            currencies = cc;
             repository.getAccountNames(names -> {
                 accountsOrder = names;
                 // Ohne einen einzigen Ort gibt es nichts umzubuchen; „Ausgleichen" füllt die Zeile dann allein.
@@ -98,6 +100,8 @@ public class BalanceActivity extends LocalizedActivity {
                         Long prev = accountBalances.get(b.account);
                         accountBalances.put(b.account, (prev == null ? 0L : prev) + s);
                     }
+                    // Wie die Gesamtsumme der Buchungsliste: Fremdwährungskonten zum heutigen Kurs.
+                    total = sumOf(new java.util.ArrayList<>(accountBalances.keySet()));
                     repository.getAllPlaceBalances(pb -> {
                         placeBalances.clear();
                         for (PlaceBalance p : pb) {
@@ -157,7 +161,8 @@ public class BalanceActivity extends LocalizedActivity {
     private void render() {
         container.removeAllViews();
         boolean night = isNight();
-        String defCur = de.spahr.ausgaben.settings.Currencies.getDefault();
+        // Die Summen stehen in der Basiswährung (Fremdwährungskonten umgerechnet).
+        String defCur = de.spahr.ausgaben.settings.Currencies.forTotals();
         long depotTotal = 0;
         for (String depot : depotOrder) {
             depotTotal += depotValue(depot);
@@ -222,7 +227,7 @@ public class BalanceActivity extends LocalizedActivity {
         for (String a : accounts) {
             Long b = accountBalances.get(a);
             if (b != null) {
-                sum += b;
+                sum += currencies == null ? b : currencies.toBaseCents(a, b);
             }
         }
         return sum;

@@ -70,6 +70,7 @@ public class AnalysisActivity extends LocalizedActivity {
     private List<Booking> allBookings = new ArrayList<>();
     /** Fremdwährungskonten: in den Summensichten mit Saldo × Devisenkurs des Tages bewertet. */
     private de.spahr.ausgaben.db.CurrencyContext.ForeignBalances foreign = null;
+    private de.spahr.ausgaben.db.CurrencyContext currencyContext = null;
     private List<PlaceEntry> allPlaceEntries = new ArrayList<>();
     /** Depotübergreifende Zeitreihen-Bewertung (Depot-Linie in „Gesamt"/„Depot"); {@code null} bis geladen. */
     private de.spahr.ausgaben.db.DepotValuation depotValuation = null;
@@ -175,7 +176,10 @@ public class AnalysisActivity extends LocalizedActivity {
         repository.getCategoryTypes(types -> categoryTypes = types);
         repository.getAllBookings(result -> {
             allBookings = result;
-            repository.getCurrencyContext(cc -> foreign = cc.foreignBalances(result));
+            repository.getCurrencyContext(cc -> {
+                currencyContext = cc;
+                foreign = cc.foreignBalances(result);
+            });
             repository.getAllSplitsMap(m -> {
                 splitsByBooking = m;
                 bookingsLoaded = true;
@@ -337,14 +341,18 @@ public class AnalysisActivity extends LocalizedActivity {
             String acc = viewKey.length() > MainActivity.VIEW_NOPLACE.length()
                     ? viewKey.substring(MainActivity.VIEW_NOPLACE.length() + PLACE_SEP.length())
                     : defaultAccount;
+            // Ohne Konto über alle Konten: dann in der Basiswährung.
             for (Booking b : allBookings) {
                 if (acc.isEmpty() || b.account.equalsIgnoreCase(acc)) {
-                    events.add(new long[]{b.createdAt, b.isIncome ? b.amountCents : -b.amountCents});
+                    long signed = b.isIncome ? b.amountCents : -b.amountCents;
+                    events.add(new long[]{b.createdAt,
+                            acc.isEmpty() ? toBase(b.account, signed, b.createdAt) : signed});
                 }
             }
             for (PlaceEntry e : allPlaceEntries) {
                 if (acc.isEmpty() || e.account.equalsIgnoreCase(acc)) {
-                    events.add(new long[]{e.createdAt, -e.amountCents});
+                    events.add(new long[]{e.createdAt,
+                            acc.isEmpty() ? toBase(e.account, -e.amountCents, e.createdAt) : -e.amountCents});
                 }
             }
         } else { // TOTAL oder FILTERED (über Buchungen)
@@ -359,7 +367,8 @@ public class AnalysisActivity extends LocalizedActivity {
                 long signed = b.isIncome ? b.amountCents : -b.amountCents;
                 // Gefilterte Sicht mit Kategorie-Filter: Splitbuchung nur mit dem passenden Teilbetrag.
                 if (onlyFiltered) {
-                    signed = displaySignedForFilter(b, signed);
+                    // Der Filter gilt über alle Konten – also in der Basiswährung, zum Kurs des Tages.
+                    signed = toBase(b.account, displaySignedForFilter(b, signed), b.createdAt);
                 }
                 events.add(new long[]{b.createdAt, signed});
             }
@@ -376,8 +385,9 @@ public class AnalysisActivity extends LocalizedActivity {
         if (!filterCategory.isEmpty() && !categoryMatchesBooking(b)) {
             return false;
         }
-        // Vorzeichenbehaftet wie in der Buchungsliste: Ausgaben negativ, Einnahmen positiv.
-        long signed = b.isIncome ? b.amountCents : -b.amountCents;
+        // Vorzeichenbehaftet wie in der Buchungsliste: Ausgaben negativ, Einnahmen positiv. Der Filter
+        // gilt über alle Konten, also in der Basiswährung.
+        long signed = toBase(b.account, b.isIncome ? b.amountCents : -b.amountCents, b.createdAt);
         if (filterAmountFrom != null && signed < filterAmountFrom) {
             return false;
         }
@@ -424,6 +434,11 @@ public class AnalysisActivity extends LocalizedActivity {
         return viewKey.equals(MainActivity.VIEW_GROUP_TOTAL)
                 ? depotValuation.valueCentsAt(t, groupAccounts)
                 : depotValuation.valueCentsAt(t);
+    }
+
+    /** Betrag eines Kontos in der Basiswährung, solange die Umrechnung noch nicht geladen ist unverändert. */
+    private long toBase(String account, long cents, long t) {
+        return currencyContext == null ? cents : currencyContext.toBaseCents(account, cents, t);
     }
 
     /** Bucht dieses Konto in Fremdwährung und wird in der Summensicht umgerechnet? */
@@ -843,8 +858,9 @@ public class AnalysisActivity extends LocalizedActivity {
                     ? viewKey.substring(MainActivity.VIEW_NOPLACE.length() + PLACE_SEP.length())
                     : defaultAccount;
         }
+        // Alle übrigen Sichten (Gesamt, Gruppe, Depot, Gefiltert) stehen in der Basiswährung.
         return acc == null || acc.isEmpty()
-                ? de.spahr.ausgaben.settings.Currencies.getDefault()
+                ? de.spahr.ausgaben.settings.Currencies.forTotals()
                 : de.spahr.ausgaben.settings.Currencies.forAccount(acc);
     }
 }

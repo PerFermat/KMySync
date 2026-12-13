@@ -19,9 +19,11 @@ class BudgetRepository {
     private final CategoryTypeDao categoryTypeDao;
     private final ExecutorService executor;
     private final Handler mainHandler;
+    private final android.content.Context appContext;
 
-    BudgetRepository(BookingDao bookingDao, BudgetDao budgetDao, CategoryTypeDao categoryTypeDao,
-                     ExecutorService executor, Handler mainHandler) {
+    BudgetRepository(android.content.Context appContext, BookingDao bookingDao, BudgetDao budgetDao,
+                     CategoryTypeDao categoryTypeDao, ExecutorService executor, Handler mainHandler) {
+        this.appContext = appContext;
         this.bookingDao = bookingDao;
         this.budgetDao = budgetDao;
         this.categoryTypeDao = categoryTypeDao;
@@ -33,7 +35,7 @@ class BudgetRepository {
     void getCategoryActuals(final long fromMs, final long toMs,
                             final Callback<List<CategorySum>> callback) {
         executor.execute(() -> {
-            final List<CategorySum> result = bookingDao.getCategoryActuals(fromMs, toMs);
+            final List<CategorySum> result = actuals(fromMs, toMs);
             mainHandler.post(() -> callback.onResult(result));
         });
     }
@@ -41,9 +43,11 @@ class BudgetRepository {
     /** Historische Zahlungs-Verteilung je Kategorie (Tag im Monat bzw. Monat im Jahr) für die Balkenfarbe. */
     void getCategoryTiming(final boolean monthView, final Callback<List<CategoryBucket>> callback) {
         executor.execute(() -> {
-            final List<CategoryBucket> result = monthView
-                    ? bookingDao.getDayOfMonthHistogram()
-                    : bookingDao.getMonthOfYearHistogram();
+            CurrencyContext cc = CurrencyContext.load(appContext);
+            List<String> foreign = foreignAccounts(cc);
+            final List<CategoryBucket> result = foldBuckets(monthView
+                    ? bookingDao.getDayOfMonthHistogram(foreign)
+                    : bookingDao.getMonthOfYearHistogram(foreign), cc);
             mainHandler.post(() -> callback.onResult(result));
         });
     }
@@ -121,7 +125,7 @@ class BudgetRepository {
             c.clear();
             c.set(java.util.Calendar.YEAR, year);
             long yearStart = c.getTimeInMillis();
-            List<CategorySum> sums = bookingDao.getCategoryActuals(0L, yearStart);
+            List<CategorySum> sums = actuals(0L, yearStart);
             List<Integer> years = bookingDao.getDataYearsBefore(yearStart);
             int divisor = years == null || years.isEmpty() ? 1 : years.size();
             // Kein Vorjahr vorhanden → Fallback: laufendes Jahr als einzige Datenbasis.
@@ -132,7 +136,7 @@ class BudgetRepository {
                 c2.clear();
                 c2.set(java.util.Calendar.YEAR, year + 1);
                 yearEnd = c2.getTimeInMillis();
-                basis = bookingDao.getCategoryActuals(yearStart, yearEnd);
+                basis = actuals(yearStart, yearEnd);
                 divisor = 1;
             }
             // Je Kategorie UND Kategorietyp den vorzeichenbehafteten Netto-Zufluss summieren (getrennt
@@ -205,5 +209,63 @@ class BudgetRepository {
             return;
         }
         budgetDao.upsert(new Budget(year, cat, isIncome, soll, Budget.SOURCE_INTERNAL));
+    }
+
+    /**
+     * Ist-Summen je Kategorie und Typ in der Basiswährung: Beträge von Fremdwährungskonten zum Kurs ihres
+     * Buchungstags umgerechnet. Nur auf dem Executor-Thread aufrufen.
+     */
+    private List<CategorySum> actuals(long fromMs, long toMs) {
+        CurrencyContext cc = CurrencyContext.load(appContext);
+        return foldSums(bookingDao.getCategoryActuals(fromMs, toMs, foreignAccounts(cc)), cc);
+    }
+
+    /** Exakte Namen der Konten, die umgerechnet werden. */
+    private List<String> foreignAccounts(CurrencyContext cc) {
+        List<String> out = new java.util.ArrayList<>();
+        for (Account a : AppDatabase.getInstance(appContext).accountDao().getAll()) {
+            if (cc.isForeign(a.name)) {
+                out.add(a.name);
+            }
+        }
+        return out;
+    }
+
+    /** Fremdwährungszeilen umrechnen und je (Kategorie, Typ) zusammenfassen. */
+    static List<CategorySum> foldSums(List<CategorySum> rows, CurrencyContext cc) {
+        java.util.Map<String, CategorySum> out = new java.util.LinkedHashMap<>();
+        for (CategorySum r : rows) {
+            String key = r.category + "\u0000" + r.catIsIncome;
+            CategorySum sum = out.get(key);
+            if (sum == null) {
+                sum = new CategorySum();
+                sum.category = r.category;
+                sum.catIsIncome = r.catIsIncome;
+                out.put(key, sum);
+            }
+            sum.total += isForeignRow(r.account) ? cc.toBaseCents(r.account, r.total, r.day) : r.total;
+        }
+        return new java.util.ArrayList<>(out.values());
+    }
+
+    /** Wie {@link #foldSums}, je (Kategorie, Bucket). */
+    static List<CategoryBucket> foldBuckets(List<CategoryBucket> rows, CurrencyContext cc) {
+        java.util.Map<String, CategoryBucket> out = new java.util.LinkedHashMap<>();
+        for (CategoryBucket r : rows) {
+            String key = r.category + "\u0000" + r.bucket;
+            CategoryBucket sum = out.get(key);
+            if (sum == null) {
+                sum = new CategoryBucket();
+                sum.category = r.category;
+                sum.bucket = r.bucket;
+                out.put(key, sum);
+            }
+            sum.total += isForeignRow(r.account) ? cc.toBaseCents(r.account, r.total, r.day) : r.total;
+        }
+        return new java.util.ArrayList<>(out.values());
+    }
+
+    private static boolean isForeignRow(String account) {
+        return account != null && !account.isEmpty();
     }
 }

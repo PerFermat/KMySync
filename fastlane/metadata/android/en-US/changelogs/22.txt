@@ -1,0 +1,3 @@
+Accounts in a foreign currency are now converted in the reports: "Where does my money go?", budget, balances, filtered sums and scheduled transactions convert them into the base currency at the rate of the booking date.
+Nextcloud with LDAP or e-mail login: the app now finds the internal user ID by itself.
+Bookings from notifications are offered even when the refresh fails.

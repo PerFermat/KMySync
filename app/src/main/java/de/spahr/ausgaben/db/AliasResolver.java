@@ -22,9 +22,13 @@ class AliasResolver {
     private final AccountDao accountDao;
     private final ExecutorService executor;
     private final Handler mainHandler;
+    /** Umrechnung der Fremdwährungskonten; frisch je Aufruf, die Kurse ändern sich mit jedem Import. */
+    private final java.util.function.Supplier<CurrencyContext> currencies;
 
     AliasResolver(BookingDao bookingDao, PayeeCorrectionDao correctionDao, AccountDao accountDao,
-                  ExecutorService executor, Handler mainHandler) {
+                  ExecutorService executor, Handler mainHandler,
+                  java.util.function.Supplier<CurrencyContext> currencies) {
+        this.currencies = currencies;
         this.bookingDao = bookingDao;
         this.correctionDao = correctionDao;
         this.accountDao = accountDao;
@@ -392,11 +396,14 @@ class AliasResolver {
 
         List<Candidate> out = new ArrayList<>(gefunden.values());
         if (amountCents > 0) {
+            CurrencyContext cc = currencies.get();
             for (Candidate c : out) {
                 float[] band = PayeeAmounts.bandOf(correctionDao.findAllByCorrected(c.name));
-                List<Long> bisher = amountsOf(c.name, judgeType);
-                c.verdict = PayeeAmounts.judge(bisher, amountCents, band[0], band[1]);
-                c.gap = PayeeAmounts.gap(bisher, amountCents, band[0], band[1]);
+                List<Long> bisher = amountsOf(c.name, judgeType, cc);
+                // Der neue Betrag steht in der Währung des Kontos, auf das dieser Empfänger bucht.
+                long betrag = Math.abs(cc.toBaseCents(accountOf(c), amountCents));
+                c.verdict = PayeeAmounts.judge(bisher, betrag, band[0], band[1]);
+                c.gap = PayeeAmounts.gap(bisher, betrag, band[0], band[1]);
             }
         }
         return out;
@@ -407,10 +414,30 @@ class AliasResolver {
      * die Ausgangsseite: jede Umbuchung liegt als zwei Zeilen mit demselben Betrag vor, gezählt würde
      * sonst doppelt und die Fünfergrenze wäre schon bei drei Umbuchungen erreicht.
      */
-    private List<Long> amountsOf(String payee, String type) {
+    private List<Long> amountsOf(String payee, String type, CurrencyContext cc) {
         boolean transfer = Repository.VOICE_TYPE_TRANSFER.equals(type);
         boolean income = !transfer && Repository.VOICE_TYPE_INCOME.equals(type);
-        return bookingDao.getAmountsByPayee(payee, income, transfer);
+        if (cc == null || !cc.hasForeign()) {
+            return bookingDao.getAmountsByPayee(payee, income, transfer);
+        }
+        // Bucht der Empfänger auf Konten verschiedener Währung, wird alles in die Basiswährung
+        // umgerechnet (zum Kurs des Buchungstags) und erst dann verglichen.
+        List<Long> out = new ArrayList<>();
+        for (Booking b : bookingDao.getBookingsByPayee(payee, income, transfer)) {
+            out.add(Math.abs(cc.toBaseCents(b.account, b.amountCents, b.createdAt)));
+        }
+        return out;
+    }
+
+    /** Konto, auf das ein Kandidat bucht: das seiner Vorlage-Buchung, sonst das seines Alias. */
+    private static String accountOf(Candidate c) {
+        if (c.booking != null) {
+            return c.booking.account;
+        }
+        if (c.alias != null) {
+            return c.alias.account.isEmpty() ? c.alias.fromAccount : c.alias.account;
+        }
+        return "";
     }
 
     /** Nimmt den Empfänger auf, sofern er nicht schon (aus einer besseren Stufe) dabei ist. */
@@ -602,7 +629,7 @@ class AliasResolver {
      */
     void getPayeeAmounts(final String payee, final String type, final Callback<long[]> callback) {
         executor.execute(() -> {
-            final long[] result = PayeeAmounts.sorted(amountsOf(payee, type));
+            final long[] result = PayeeAmounts.sorted(amountsOf(payee, type, currencies.get()));
             mainHandler.post(() -> callback.onResult(result));
         });
     }

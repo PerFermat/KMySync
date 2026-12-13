@@ -75,9 +75,15 @@ public interface BookingDao {
      * „unbekannt"-Eimer – der Aufrufer fällt dafür weiter auf den globalen {@code category_type}-Typ
      * zurück. Splitbuchungen zählen über ihre vorzeichenbehafteten Teilbeträge (nicht doppelt), Umbuchungen
      * bleiben außen vor.
+     *
+     * <p>Die Beträge stehen in der Währung ihres Kontos. Für die Konten in {@code foreign} (exakte Namen)
+     * liefert die Abfrage deshalb je Konto und Buchungstag eine eigene Zeile ({@code account}, {@code day});
+     * {@link BudgetRepository} rechnet sie in die Basiswährung um und fasst zusammen. Alle anderen Zeilen
+     * haben {@code account = ''}.</p>
      */
-    @Query("SELECT cat AS category, typ AS cat_type, SUM(signed) AS total FROM ("
+    @Query("SELECT cat AS category, typ AS cat_type, acc AS account, day AS day, SUM(signed) AS total FROM ("
             + " SELECT category AS cat, category_is_income AS typ, "
+            + "        (CASE WHEN account IN (:foreign) THEN account ELSE '' END) AS acc, (CASE WHEN account IN (:foreign) THEN created_at ELSE 0 END) AS day, "
             + "        (CASE WHEN is_income THEN amount_cents ELSE -amount_cents END) AS signed "
             + "   FROM booking b "
             + "   WHERE category != '' AND is_transfer = 0 "
@@ -85,24 +91,27 @@ public interface BookingDao {
             + "     AND NOT EXISTS (SELECT 1 FROM booking_split s WHERE s.booking_id = b.id) "
             + " UNION ALL "
             + " SELECT bs.category AS cat, bs.category_is_income AS typ, "
+            + "        (CASE WHEN b.account IN (:foreign) THEN b.account ELSE '' END) AS acc, (CASE WHEN b.account IN (:foreign) THEN b.created_at ELSE 0 END) AS day, "
             + "        (CASE WHEN b.is_income THEN bs.amount_cents ELSE -bs.amount_cents END) AS signed "
             + "   FROM booking_split bs JOIN booking b ON bs.booking_id = b.id "
             + "   WHERE bs.category != '' AND b.is_transfer = 0 "
             + "     AND b.created_at >= :fromMs AND b.created_at < :toMs "
             + " UNION ALL "
             + " SELECT category AS cat, is_income AS typ, "
+            + "        (CASE WHEN account IN (:foreign) THEN account ELSE '' END) AS acc, (CASE WHEN account IN (:foreign) THEN created_at ELSE 0 END) AS day, "
             + "        (CASE WHEN is_income THEN amount_cents ELSE -amount_cents END) AS signed "
             + "   FROM analysis_extra "
             + "   WHERE category != '' AND created_at >= :fromMs AND created_at < :toMs) "
-            + "GROUP BY cat, typ")
-    List<CategorySum> getCategoryActuals(long fromMs, long toMs);
+            + "GROUP BY cat, typ, acc, day")
+    List<CategorySum> getCategoryActuals(long fromMs, long toMs, java.util.Collection<String> foreign);
 
     /**
      * Historische Zahlungs-Magnitude je Kategorie und Tag im Monat (1–31) über den gesamten Verlauf –
      * für den „erwarteten Fortschritt" (Balkenfarbe, Monatssicht). Split-Teile wie in getCategoryActuals.
      */
-    @Query("SELECT cat AS category, bucket AS bucket, SUM(amt) AS total FROM ("
+    @Query("SELECT cat AS category, bucket AS bucket, acc AS account, day AS day, SUM(amt) AS total FROM ("
             + " SELECT category AS cat, "
+            + "        (CASE WHEN account IN (:foreign) THEN account ELSE '' END) AS acc, (CASE WHEN account IN (:foreign) THEN created_at ELSE 0 END) AS day, "
             + "        CAST(strftime('%d', created_at/1000, 'unixepoch', 'localtime') AS INTEGER) AS bucket, "
             + "        amount_cents AS amt "
             + "   FROM booking b "
@@ -110,24 +119,27 @@ public interface BookingDao {
             + "     AND NOT EXISTS (SELECT 1 FROM booking_split s WHERE s.booking_id = b.id) "
             + " UNION ALL "
             + " SELECT bs.category AS cat, "
+            + "        (CASE WHEN b.account IN (:foreign) THEN b.account ELSE '' END) AS acc, (CASE WHEN b.account IN (:foreign) THEN b.created_at ELSE 0 END) AS day, "
             + "        CAST(strftime('%d', b.created_at/1000, 'unixepoch', 'localtime') AS INTEGER) AS bucket, "
             + "        ABS(bs.amount_cents) AS amt "
             + "   FROM booking_split bs JOIN booking b ON bs.booking_id = b.id "
             + "   WHERE bs.category != '' AND b.is_transfer = 0 "
             + " UNION ALL "
             + " SELECT category AS cat, "
+            + "        (CASE WHEN account IN (:foreign) THEN account ELSE '' END) AS acc, (CASE WHEN account IN (:foreign) THEN created_at ELSE 0 END) AS day, "
             + "        CAST(strftime('%d', created_at/1000, 'unixepoch', 'localtime') AS INTEGER) AS bucket, "
             + "        ABS(amount_cents) AS amt "
             + "   FROM analysis_extra WHERE category != '') "
-            + "GROUP BY cat, bucket")
-    List<CategoryBucket> getDayOfMonthHistogram();
+            + "GROUP BY cat, bucket, acc, day")
+    List<CategoryBucket> getDayOfMonthHistogram(java.util.Collection<String> foreign);
 
     /**
      * Historische Zahlungs-Magnitude je Kategorie und Monat im Jahr (1–12) über den gesamten Verlauf –
      * für den „erwarteten Fortschritt" (Balkenfarbe, Jahressicht).
      */
-    @Query("SELECT cat AS category, bucket AS bucket, SUM(amt) AS total FROM ("
+    @Query("SELECT cat AS category, bucket AS bucket, acc AS account, day AS day, SUM(amt) AS total FROM ("
             + " SELECT category AS cat, "
+            + "        (CASE WHEN account IN (:foreign) THEN account ELSE '' END) AS acc, (CASE WHEN account IN (:foreign) THEN created_at ELSE 0 END) AS day, "
             + "        CAST(strftime('%m', created_at/1000, 'unixepoch', 'localtime') AS INTEGER) AS bucket, "
             + "        amount_cents AS amt "
             + "   FROM booking b "
@@ -135,17 +147,19 @@ public interface BookingDao {
             + "     AND NOT EXISTS (SELECT 1 FROM booking_split s WHERE s.booking_id = b.id) "
             + " UNION ALL "
             + " SELECT bs.category AS cat, "
+            + "        (CASE WHEN b.account IN (:foreign) THEN b.account ELSE '' END) AS acc, (CASE WHEN b.account IN (:foreign) THEN b.created_at ELSE 0 END) AS day, "
             + "        CAST(strftime('%m', b.created_at/1000, 'unixepoch', 'localtime') AS INTEGER) AS bucket, "
             + "        ABS(bs.amount_cents) AS amt "
             + "   FROM booking_split bs JOIN booking b ON bs.booking_id = b.id "
             + "   WHERE bs.category != '' AND b.is_transfer = 0 "
             + " UNION ALL "
             + " SELECT category AS cat, "
+            + "        (CASE WHEN account IN (:foreign) THEN account ELSE '' END) AS acc, (CASE WHEN account IN (:foreign) THEN created_at ELSE 0 END) AS day, "
             + "        CAST(strftime('%m', created_at/1000, 'unixepoch', 'localtime') AS INTEGER) AS bucket, "
             + "        ABS(amount_cents) AS amt "
             + "   FROM analysis_extra WHERE category != '') "
-            + "GROUP BY cat, bucket")
-    List<CategoryBucket> getMonthOfYearHistogram();
+            + "GROUP BY cat, bucket, acc, day")
+    List<CategoryBucket> getMonthOfYearHistogram(java.util.Collection<String> foreign);
 
     /** Jahre (mit Daten) mit Buchungen vor {@code ms} – Teiler für die Verlaufs-Budgetberechnung. */
     @Query("SELECT DISTINCT CAST(strftime('%Y', created_at / 1000, 'unixepoch', 'localtime') AS INTEGER) "
@@ -220,6 +234,13 @@ public interface BookingDao {
             + "AND is_transfer = :transfer AND is_income = :income "
             + "ORDER BY created_at DESC LIMIT 50")
     List<Long> getAmountsByPayee(String payee, boolean income, boolean transfer);
+
+    /** Wie {@link #getAmountsByPayee}, aber die ganzen Zeilen – für die Umrechnung braucht es Konto und Tag. */
+    @Query("SELECT * FROM booking "
+            + "WHERE payee = :payee COLLATE NOCASE "
+            + "AND is_transfer = :transfer AND is_income = :income "
+            + "ORDER BY created_at DESC LIMIT 50")
+    List<Booking> getBookingsByPayee(String payee, boolean income, boolean transfer);
 
     /** Ort-Link an allen Buchungen eines Kontos umbenennen (folgt dem Umbenennen in der Ortsverwaltung). */
     @Query("UPDATE booking SET place = :newName WHERE account = :account AND place = :oldName")

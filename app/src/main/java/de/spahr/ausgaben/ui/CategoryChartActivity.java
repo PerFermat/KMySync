@@ -87,7 +87,9 @@ public class CategoryChartActivity extends LocalizedActivity {
 
     // Einmalig geladene Daten für Plan-Anteil und Slider-Grenzen.
     private boolean dataReady = false;
-    private int pending = 4;
+    private int pending = 5;
+    /** Umrechnung der geplanten Fremdwährungsbeträge in die Basiswährung. */
+    private de.spahr.ausgaben.db.CurrencyContext currencyContext;
     private List<ScheduledTransaction> scheduled = new ArrayList<>();
     private final Map<Long, List<ScheduledSplit>> splitsBySched = new LinkedHashMap<>();
     private long firstDataMs = 0;
@@ -190,6 +192,10 @@ public class CategoryChartActivity extends LocalizedActivity {
     }
 
     private void loadData() {
+        repository.getCurrencyContext(cc -> {
+            currencyContext = cc;
+            ready();
+        });
         repository.getScheduledTransactions(l -> {
             scheduled = l != null ? l : new ArrayList<>();
             ready();
@@ -495,6 +501,7 @@ public class CategoryChartActivity extends LocalizedActivity {
                     boolean partial = CategoryBookingFilter.isPartial(
                             b, splitsByBooking, category, isMain, null, Boolean.FALSE);
                     List<BookingSplit> parts = splitsByBooking.get(b.id);
+                    // Die Zeile nennt den Betrag in der Währung ihres Kontos – so steht er im Konto.
                     rows.add(new DrilldownRow(b.createdAt, false, bookingRow(b, display, partial,
                             parts != null && parts.size() >= 2)));
                 }
@@ -593,7 +600,7 @@ public class CategoryChartActivity extends LocalizedActivity {
         row.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView amount = new TextView(this);
-        amount.setText("-" + money(cents));
+        amount.setText("-" + MoneyFormat.display(cents, Currencies.forAccount(st.account)));
         amount.setTextColor(0xFF9E9E9E);
         amount.setGravity(Gravity.END);
         row.addView(amount);
@@ -628,7 +635,7 @@ public class CategoryChartActivity extends LocalizedActivity {
 
         TextView amount = new TextView(this);
         String suffix = partial ? " " + getString(R.string.booking_row_partial_suffix) : "";
-        amount.setText(money(displayCents) + suffix);
+        amount.setText(MoneyFormat.display(displayCents, Currencies.forAccount(b.account)) + suffix);
         amount.setTextColor(getColor(displayCents >= 0 ? R.color.income_green : R.color.expense_red));
         amount.setGravity(Gravity.END);
         row.addView(amount);
@@ -656,17 +663,22 @@ public class CategoryChartActivity extends LocalizedActivity {
                     for (ScheduledSplit p : parts) {
                         long cents = PlannedExpense.expenseCents(st.kind, p.amountCents);
                         if (!p.category.isEmpty() && cents > 0) {
-                            cat(byCat, p.category).planned += n * cents;
+                            cat(byCat, p.category).planned += n * toBase(st.account, cents);
                         }
                     }
                 }
             } else if (!st.counterparty.isEmpty()) {
                 long cents = PlannedExpense.expenseCents(st.kind, st.amountCents);
                 if (cents > 0) {
-                    cat(byCat, st.counterparty).planned += n * cents;
+                    cat(byCat, st.counterparty).planned += n * toBase(st.account, cents);
                 }
             }
         }
+    }
+
+    /** Geplanter Betrag eines Kontos in der Basiswährung, zum heutigen Kurs. */
+    private long toBase(String account, long cents) {
+        return currencyContext == null ? cents : currencyContext.toBaseCents(account, cents);
     }
 
     private Cat cat(Map<String, Cat> byCat, String category) {
@@ -845,8 +857,9 @@ public class CategoryChartActivity extends LocalizedActivity {
         return dot;
     }
 
+    /** Summen der Torte und Liste: in der Basiswährung. */
     private String money(long cents) {
-        return MoneyFormat.display(cents, Currencies.getDefault());
+        return MoneyFormat.display(cents, Currencies.forTotals());
     }
 
 }

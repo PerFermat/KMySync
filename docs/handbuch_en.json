@@ -262,7 +262,7 @@
           "id": "b-0019",
           "items": [
             "<b>Account</b>: balance of the currently selected account (only when a single account is selected).",
-            "<b>Total</b>: sum of all accounts. An account in a <b>foreign currency</b> counts here with its balance × the exchange rate from KMyMoney, i.e. in the file's base currency; in its own view it stays in its currency. The same applies to the group total and the net worth history in the analysis.",
+            "<b>Total</b>: sum of all accounts. An account in a <b>foreign currency</b> counts here with its balance × the exchange rate from KMyMoney, i.e. in the file's base currency; in its own view it stays in its currency. The same applies to the group total, the net worth history in the analysis, the Balances page, «Where does my money go?», the budget, filtered sums across several accounts and the totals of scheduled transactions; bookings count with the rate of their booking date. If KMyMoney has no exchange rate, the app uses the rate KMyMoney recorded in the bookings themselves.",
             "<b>Net worth</b>: all accounts + current portfolio value (only after a portfolio was imported).",
             "<b>Places</b>: balances of the account's individual cash places.",
             "<b>Filtered</b>: sum of the currently filtered bookings (only when a filter is active)."

@@ -262,7 +262,7 @@
           "id": "b-0019",
           "items": [
             "<b>Konto</b>: Saldo des gerade gewählten Kontos (nur wenn ein einzelnes Konto gewählt ist).",
-            "<b>Gesamt</b>: Summe aller Konten. Ein Konto in <b>Fremdwährung</b> zählt hier mit seinem Saldo × Devisenkurs aus KMyMoney, also in der Basiswährung der Datei; in seiner eigenen Ansicht bleibt es in seiner Währung. Gleiches gilt für die Gruppensumme und den Vermögensverlauf der Auswertung.",
+            "<b>Gesamt</b>: Summe aller Konten. Ein Konto in <b>Fremdwährung</b> zählt hier mit seinem Saldo × Devisenkurs aus KMyMoney, also in der Basiswährung der Datei; in seiner eigenen Ansicht bleibt es in seiner Währung. Gleiches gilt für die Gruppensumme, den Vermögensverlauf der Auswertung, die Seite Bestände, „Wofür geht mein Geld?“, das Budget, gefilterte Summen über mehrere Konten und die Summen der geplanten Buchungen; Buchungen zählen dabei mit dem Kurs ihres Buchungstags. Fehlt in KMyMoney ein Devisenkurs, nimmt die App den Kurs, den KMyMoney in den Buchungen selbst festgehalten hat.",
             "<b>Gesamtvermögen</b>: alle Konten + aktueller Depotwert (nur wenn ein Depot importiert wurde).",
             "<b>Orte</b>: Salden der einzelnen Bargeld-Orte des Kontos.",
             "<b>Gefiltert</b>: Summe der aktuell gefilterten Buchungen (nur bei aktivem Filter)."

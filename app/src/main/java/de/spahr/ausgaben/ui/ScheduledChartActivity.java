@@ -72,6 +72,7 @@ public class ScheduledChartActivity extends LocalizedActivity {
     private MaterialAutoCompleteTextView viewSelector;
 
     private List<ScheduledTransaction> all = new ArrayList<>();
+    private de.spahr.ausgaben.db.CurrencyContext currencyContext;
     private boolean loaded = false;
     private Set<String> activeAccounts = null;
 
@@ -139,6 +140,9 @@ public class ScheduledChartActivity extends LocalizedActivity {
             updateScrollLeftVisibility();
         });
 
+        // Vor den Planungen: alle Rückrufe laufen über denselben Executor, die Umrechnung steht also
+        // bereit, wenn das Diagramm gezeichnet wird.
+        repository.getCurrencyContext(cc -> currencyContext = cc);
         repository.getScheduledTransactions(list -> {
             all = list;
             loaded = true;
@@ -232,6 +236,10 @@ public class ScheduledChartActivity extends LocalizedActivity {
     private void addEvents(List<long[]> events, ScheduledTransaction st, long due, String account) {
         long amt = st.amountCents;
         if (account == null) {   // Gesamt: Umbuchungen saldieren zu 0 → weglassen
+            // Über alle Konten in der Basiswährung (Fremdwährungskonten zum heutigen Kurs).
+            if (currencyContext != null) {
+                amt = currencyContext.toBaseCents(st.account, amt);
+            }
             if (st.kind == ScheduledTransaction.KIND_INCOME) {
                 events.add(new long[]{due, amt});
             } else if (st.kind == ScheduledTransaction.KIND_EXPENSE) {
@@ -250,7 +258,10 @@ public class ScheduledChartActivity extends LocalizedActivity {
                 events.add(new long[]{due, accountIsDest ? amt : -amt});
             }
             if (account.equalsIgnoreCase(st.counterparty)) {
-                events.add(new long[]{due, accountIsDest ? -amt : amt});
+                // Der Betrag steht in der Währung von st.account; die Gegenseite bucht in ihrer eigenen.
+                long other = currencyContext == null ? amt
+                        : currencyContext.convertCents(st.account, st.counterparty, amt);
+                events.add(new long[]{due, accountIsDest ? -other : other});
             }
         }
     }
@@ -490,6 +501,6 @@ public class ScheduledChartActivity extends LocalizedActivity {
         String acc = viewKey.startsWith(MainActivity.VIEW_ACCOUNT_PREFIX)
                 ? viewKey.substring(MainActivity.VIEW_ACCOUNT_PREFIX.length()) : null;
         return MoneyFormat.display(signedCents,
-                acc == null || acc.isEmpty() ? Currencies.getDefault() : Currencies.forAccount(acc));
+                acc == null || acc.isEmpty() ? Currencies.forTotals() : Currencies.forAccount(acc));
     }
 }

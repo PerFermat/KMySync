@@ -17,6 +17,7 @@ public final class Currencies {
 
     private static volatile Map<String, String> byAccount = Collections.emptyMap();
     private static volatile String defaultCurrency = "€";
+    private static volatile String totalCurrency = "€";
 
     private Currencies() {
     }
@@ -26,12 +27,16 @@ public final class Currencies {
     public static void refresh(Context context) {
         final Context app = context.getApplicationContext();
         new Thread(() -> {
-            String def = new SettingsStore(app).getCurrency();
+            SettingsStore settings = new SettingsStore(app);
+            String def = settings.getCurrency();
+            String base = settings.getBaseCurrency();
+            boolean mixed = false;
             Map<String, String> map = new HashMap<>();
             try {
                 for (Account a : AppDatabase.getInstance(app).accountDao().getAll()) {
                     if (a.currency != null && !a.currency.trim().isEmpty()) {
                         map.put(a.name, a.currency.trim());
+                        mixed |= !base.isEmpty() && !a.currency.trim().equalsIgnoreCase(base);
                     }
                 }
             } catch (Exception kontenNichtLesbar) {
@@ -45,6 +50,7 @@ public final class Currencies {
             }
             byAccount = map;
             defaultCurrency = def;
+            totalCurrency = mixed ? base : def;
         }).start();
     }
 
@@ -52,6 +58,15 @@ public final class Currencies {
     public static String forAccount(String account) {
         String c = account == null ? null : byAccount.get(account);
         return c != null && !c.isEmpty() ? c : defaultCurrency;
+    }
+
+    /**
+     * Kennzeichen für Summen über mehrere Konten. Sie stehen in der Basiswährung der Datei
+     * ({@link de.spahr.ausgaben.db.CurrencyContext}); solange alle Konten in einer Währung geführt
+     * werden, bleibt es beim gewohnten Standardkennzeichen.
+     */
+    public static String forTotals() {
+        return totalCurrency;
     }
 
     public static String getDefault() {

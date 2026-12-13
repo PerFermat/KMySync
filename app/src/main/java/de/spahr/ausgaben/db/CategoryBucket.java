@@ -18,4 +18,15 @@ public class CategoryBucket {
     /** Summe der Beträge (Magnitude, Cent) in diesem Bucket. */
     @ColumnInfo(name = "total")
     public long total;
+
+    /**
+     * Fremdwährungskonto dieser Zeile, {@code ""} für Beträge in Basiswährung. Nur in der Rohabfrage
+     * gesetzt; {@link BudgetRepository} rechnet um und fasst zusammen.
+     */
+    @ColumnInfo(name = "account")
+    public String account = "";
+
+    /** Buchungstag (ms) der Fremdwährungszeile für den Devisenkurs, sonst 0. */
+    @ColumnInfo(name = "day")
+    public long day;
 }

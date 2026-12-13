@@ -124,6 +124,8 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
     private List<Booking> allBookings = new ArrayList<>();
     /** Fremdwährungskonten: in „Gesamt" und der Gruppensumme in Basiswährung umgerechnet. */
     private de.spahr.ausgaben.db.CurrencyContext.ForeignBalances foreign = null;
+    /** Umrechnung für die gefilterte Summe über alle Konten; {@code null}, bis sie geladen ist. */
+    private de.spahr.ausgaben.db.CurrencyContext currencyContext = null;
     private java.util.Map<Long, List<BookingSplit>> splitsByBooking = new java.util.HashMap<>();
     private java.util.Map<String, Long> placeBalances = new java.util.LinkedHashMap<>();
     private long totalBalance = 0;
@@ -831,6 +833,7 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
         repository.getAllBookings(result -> {
             allBookings = result;
             repository.getCurrencyContext(cc -> {
+                currencyContext = cc;
                 foreign = cc.foreignBalances(result);
                 repository.getAllSplitsMap(map -> {
                     splitsByBooking = map;
@@ -964,7 +967,10 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
                     amountOverride.put(b.id, disp);
                 }
                 filtered.add(b);
-                filteredSum += disp;
+                // Über mehrere Konten in der Basiswährung, zum Kurs des Buchungstags; im eigenen
+                // Konto bleibt es bei dessen Währung.
+                filteredSum += selectedAccount.isEmpty() && currencyContext != null
+                        ? currencyContext.toBaseCents(b.account, disp, b.createdAt) : disp;
             }
         }
         if (foreign != null && !foreign.isEmpty()) {
@@ -1093,7 +1099,7 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
             return false;
         }
         // Betragsgrenzen sind vorzeichenbehaftet: −50 … −10 meint Ausgaben zwischen 10 und 50.
-        long signed = signedOf(b);
+        long signed = filterCents(b);
         if (filter.amountFrom != null && signed < filter.amountFrom) {
             return false;
         }
@@ -1259,7 +1265,10 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
         }
         SaldoView v = saldoViews.get(saldoIndex % saldoViews.size());
         textSaldoLabel.setText(v.label);
-        textBalance.setText(getString(R.string.balance, formatEuro(v.cents)));
+        textBalance.setText(getString(R.string.balance, isAccountView(v.key)
+                ? formatEuro(v.cents)
+                : de.spahr.ausgaben.settings.MoneyFormat.display(v.cents,
+                        de.spahr.ausgaben.settings.Currencies.forTotals())));
         textBalance.setTextColor(v.cents < 0 ? getColor(R.color.expense_red) : getColor(R.color.income_green));
     }
 
@@ -1300,6 +1309,27 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
         return saldoViews.get(saldoIndex % saldoViews.size()).key;
     }
 
+    /**
+     * Steht die Saldo-Ansicht in der Währung des gewählten Kontos? Konto und Orte ja, ebenso „Gefiltert"
+     * innerhalb eines Kontos; Gesamt, Gruppe, Depot und das Filterergebnis über alle Konten stehen in
+     * der Basiswährung.
+     */
+    private boolean isAccountView(String key) {
+        return key.startsWith(VIEW_ACCOUNT_PREFIX) || key.startsWith(VIEW_PLACE_PREFIX)
+                || (VIEW_FILTERED.equals(key) && !selectedAccount.isEmpty());
+    }
+
+    /**
+     * Betrag einer Buchung für den Betragsfilter. Über mehrere Konten in der Basiswährung, zum Kurs des
+     * Buchungstags – sonst lägen 393.022 IDR jenseits jeder Euro-Grenze. Im einzelnen Konto bleibt es bei
+     * dessen Währung.
+     */
+    private long filterCents(Booking b) {
+        long signed = signedOf(b);
+        return selectedAccount.isEmpty() && currencyContext != null
+                ? currencyContext.toBaseCents(b.account, signed, b.createdAt) : signed;
+    }
+
     private String formatEuro(long signedCents) {
         return de.spahr.ausgaben.settings.MoneyFormat.display(signedCents,
                 de.spahr.ausgaben.settings.Currencies.forAccount(selectedAccount));
@@ -1327,7 +1357,7 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
                 List<Long> scope = new ArrayList<>();
                 for (Booking b : allBookings) {
                     if (inCurrentScope(b)) {
-                        scope.add(signedOf(b));
+                        scope.add(filterCents(b));
                     }
                 }
                 return scope;
@@ -1364,7 +1394,11 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
 
             @Override
             public String formatAmount(long signedCents) {
-                return formatEuro(signedCents);
+                // Über mehrere Konten stehen die Grenzen in der Basiswährung (siehe filterCents).
+                return selectedAccount.isEmpty()
+                        ? de.spahr.ausgaben.settings.MoneyFormat.display(signedCents,
+                                de.spahr.ausgaben.settings.Currencies.forTotals())
+                        : formatEuro(signedCents);
             }
 
             @Override

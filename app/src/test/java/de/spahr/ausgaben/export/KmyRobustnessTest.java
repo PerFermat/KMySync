@@ -270,6 +270,45 @@ public class KmyRobustnessTest {
         assertFalse(usd.get(0).isIncome);
     }
 
+    /**
+     * Issue #15: Teile einer Splitbuchung stehen wie ihr Kopf in der Währung des Kontos, nicht in der
+     * der Kategorie – egal, ob die Transaktion in Rupiah oder in Euro geführt ist.
+     */
+    @Test
+    public void splitTeileInKontowaehrung() throws Exception {
+        KmyImporter imp = new KmyImporter(doc("foreign-currency-split.xml"), ctx);
+        Map<Long, Booking> byAmount = new HashMap<>();
+        for (Booking b : imp.bookingsForAccount("Konto IDR")) {
+            byAmount.put(b.amountCents, b);
+        }
+        assertEquals(3, byAmount.size());
+        assertNotNull("Einzelbuchung in Rupiah", byAmount.get(39_302_200L));
+
+        Booking t2 = byAmount.get(30_000_000L);
+        assertNotNull("Transaktion in IDR", t2);
+        assertEquals(10_000_000, t2.parts.get(0).amountCents);
+        assertEquals(20_000_000, t2.parts.get(1).amountCents);
+
+        Booking t3 = byAmount.get(19_640_000L);
+        assertNotNull("Transaktion in EUR, Konto in IDR", t3);
+        assertEquals(7_856_000, t3.parts.get(0).amountCents);
+        assertEquals(11_784_000, t3.parts.get(1).amountCents);
+    }
+
+    /** Ohne Kurstabelle kommen die Kurse aus den Buchungen – sonst zählte das Konto roh. */
+    @Test
+    public void kurseAusDenBuchungen() throws Exception {
+        KmyImporter imp = new KmyImporter(doc("foreign-currency-split.xml"), ctx);
+        imp.bookingsForAccount("Konto IDR");
+        de.spahr.ausgaben.util.FxTable fx = imp.exchangeRates();
+        Map<String, String> cur = new HashMap<>();
+        cur.put("konto idr", "IDR");
+        de.spahr.ausgaben.db.CurrencyContext c = new de.spahr.ausgaben.db.CurrencyContext("EUR", cur, fx);
+        long dec10 = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US)
+                .parse("2026-12-10").getTime();
+        assertEquals(2_001, c.toBaseCents("Konto IDR", 39_302_200, dec10));
+    }
+
     /** Export schreibt die Währung des Kontos – ein hartes „EUR" wäre in dieser Datei falsch. */
     @Test
     public void exportUsesAccountCurrency() throws Exception {

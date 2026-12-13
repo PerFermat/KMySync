@@ -1,0 +1,3 @@
+Las cuentas en moneda extranjera ahora se convierten en los informes: «¿Adónde va mi dinero?», presupuesto, saldos, sumas filtradas y transacciones programadas las convierten a la moneda base al tipo de cambio de la fecha de la transacción.
+Nextcloud con LDAP o inicio de sesión por correo: la app encuentra sola el ID de usuario interno.
+Las transacciones de las notificaciones se ofrecen aunque falle la actualización.

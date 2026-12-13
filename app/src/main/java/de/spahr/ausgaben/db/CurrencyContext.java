@@ -38,6 +38,71 @@ public final class CurrencyContext {
                 && !Double.isNaN(fx.rate(c, base, System.currentTimeMillis()));
     }
 
+    /**
+     * Betrag eines Kontos in Cent der Basiswährung, zum Devisenkurs des Tages {@code dateMs}. Konten in
+     * Basiswährung, ohne Währung oder ohne Kurs bleiben unverändert (siehe Klassenbeschreibung).
+     */
+    public long toBaseCents(String account, long cents, long dateMs) {
+        if (cents == 0 || !isForeign(account)) {
+            return cents;
+        }
+        double r = fx.rate(currencyOf(account), base, dateMs);
+        return Double.isNaN(r) ? cents : Math.round(cents * r);
+    }
+
+    /** Wie {@link #toBaseCents(String, long, long)} zum heutigen Kurs – für Salden und Planungen. */
+    public long toBaseCents(String account, long cents) {
+        return toBaseCents(account, cents, System.currentTimeMillis());
+    }
+
+    /**
+     * Betrag in der Währung von {@code from} in die von {@code to} umrechnen, zum heutigen Kurs – für die
+     * Gegenseite einer Umbuchung zwischen Konten verschiedener Währung. Gleiche Währung oder kein Kurs:
+     * unverändert.
+     */
+    public long convertCents(String from, String to, long cents) {
+        String a = currencyOf(from);
+        String b = currencyOf(to);
+        if (cents == 0 || a.isEmpty() || b.isEmpty() || a.equalsIgnoreCase(b)) {
+            return cents;
+        }
+        double r = fx.rate(a, b, System.currentTimeMillis());
+        if (Double.isNaN(r) && !base.isEmpty()) {
+            double toBase = fx.rate(a, base, System.currentTimeMillis());
+            double fromBase = fx.rate(base, b, System.currentTimeMillis());
+            r = toBase * fromBase;
+        }
+        return Double.isNaN(r) ? cents : Math.round(cents * r);
+    }
+
+    /** Gibt es überhaupt ein Konto, das umgerechnet wird? Sonst sind alle Summen schon richtig. */
+    public boolean hasForeign() {
+        for (String account : currencies.keySet()) {
+            if (isForeign(account)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Basiswährung, Kontowährungen und Devisenkurse aus der Datenbank. Nur auf einem Hintergrund-Thread
+     * aufrufen.
+     */
+    public static CurrencyContext load(android.content.Context context) {
+        AppDatabase db = AppDatabase.getInstance(context);
+        FxTable fx = new FxTable();
+        for (FxRate r : db.fxRateDao().getAll()) {
+            fx.add(r.fromCur, r.toCur, r.rate, r.date);
+        }
+        Map<String, String> currencies = new HashMap<>();
+        for (Account a : db.accountDao().getAll()) {
+            currencies.put(a.name.toLowerCase(Locale.ROOT), a.currency);
+        }
+        return new CurrencyContext(
+                new de.spahr.ausgaben.settings.SettingsStore(context).getBaseCurrency(), currencies, fx);
+    }
+
     private String currencyOf(String account) {
         String c = account == null ? null : currencies.get(account.toLowerCase(Locale.ROOT));
         return c == null ? "" : c.trim();

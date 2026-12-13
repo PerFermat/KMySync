@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE KMYMONEY-FILE>
+<!-- Issue #15: Basiswährung EUR, ein Konto in Rupiah (IDR), Kategorien in EUR, keine Kurstabelle.
+     T1: Einzelbuchung in IDR (393.022 IDR = 20,01 EUR).
+     T2: Splitbuchung, Transaktionswährung IDR – die Kategorie-Splits tragen value in IDR, shares in EUR.
+     T3: Splitbuchung, Transaktionswährung EUR – der eigene Split trägt value in EUR, shares in IDR. -->
+<KMYMONEY-FILE>
+  <FILEINFO>
+    <CREATION_DATE date="2026-01-01"/>
+    <LAST_MODIFIED_DATE date="2026-01-01"/>
+    <VERSION id="1"/>
+    <FIXVERSION id="11"/>
+  </FILEINFO>
+  <PAYEES/>
+  <ACCOUNTS count="3">
+    <ACCOUNT id="A000001" parentaccount="AStd::Asset" lastreconciled="" lastmodified="2026-01-01" institution="" opened="2026-01-01" number="" type="1" name="Konto IDR" description="" currency="IDR"/>
+    <ACCOUNT id="A000002" parentaccount="AStd::Expense" lastreconciled="" lastmodified="2026-01-01" institution="" opened="2026-01-01" number="" type="13" name="Essen" description="" currency="EUR"/>
+    <ACCOUNT id="A000003" parentaccount="AStd::Expense" lastreconciled="" lastmodified="2026-01-01" institution="" opened="2026-01-01" number="" type="13" name="Reise" description="" currency="EUR"/>
+  </ACCOUNTS>
+  <TRANSACTIONS count="3">
+    <TRANSACTION id="T000000000000000001" postdate="2026-12-10" memo="" entrydate="2026-12-10" commodity="IDR">
+      <SPLITS>
+        <SPLIT id="S0001" payee="" reconciledate="" action="" reconcileflag="0" value="-393022/1" shares="-393022/1" price="1/1" memo="" account="A000001" number="" bankid=""/>
+        <SPLIT id="S0002" payee="" reconciledate="" action="" reconcileflag="0" value="393022/1" shares="2001/100" price="2001/39302200" memo="" account="A000002" number="" bankid=""/>
+      </SPLITS>
+    </TRANSACTION>
+    <TRANSACTION id="T000000000000000002" postdate="2026-12-11" memo="" entrydate="2026-12-11" commodity="IDR">
+      <SPLITS>
+        <SPLIT id="S0001" payee="" reconciledate="" action="" reconcileflag="0" value="-300000/1" shares="-300000/1" price="1/1" memo="" account="A000001" number="" bankid=""/>
+        <SPLIT id="S0002" payee="" reconciledate="" action="" reconcileflag="0" value="100000/1" shares="509/100" price="509/10000000" memo="" account="A000002" number="" bankid=""/>
+        <SPLIT id="S0003" payee="" reconciledate="" action="" reconcileflag="0" value="200000/1" shares="1018/100" price="509/10000000" memo="" account="A000003" number="" bankid=""/>
+      </SPLITS>
+    </TRANSACTION>
+    <TRANSACTION id="T000000000000000003" postdate="2026-12-12" memo="" entrydate="2026-12-12" commodity="EUR">
+      <SPLITS>
+        <SPLIT id="S0001" payee="" reconciledate="" action="" reconcileflag="0" value="-1000/100" shares="-196400/1" price="1/19640" memo="" account="A000001" number="" bankid=""/>
+        <SPLIT id="S0002" payee="" reconciledate="" action="" reconcileflag="0" value="400/100" shares="400/100" price="1/1" memo="" account="A000002" number="" bankid=""/>
+        <SPLIT id="S0003" payee="" reconciledate="" action="" reconcileflag="0" value="600/100" shares="600/100" price="1/1" memo="" account="A000003" number="" bankid=""/>
+      </SPLITS>
+    </TRANSACTION>
+  </TRANSACTIONS>
+  <SCHEDULES/>
+  <SECURITIES/>
+  <CURRENCIES count="2">
+    <CURRENCY id="EUR" name="Euro" symbol="€" type="3" saf="100" pp="4" scf="100" rounding-method="0"/>
+    <CURRENCY id="IDR" name="Rupiah" symbol="Rp" type="3" saf="100" pp="4" scf="100" rounding-method="0"/>
+  </CURRENCIES>
+  <PRICES/>
+  <BUDGETS/>
+  <KEYVALUEPAIRS>
+    <PAIR key="kmm-baseCurrency" value="EUR"/>
+  </KEYVALUEPAIRS>
+</KMYMONEY-FILE>

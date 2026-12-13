@@ -245,7 +245,8 @@ public class BudgetActivity extends LocalizedActivity {
         histoThreshold = elapsed <= 0 ? 0
                 : (elapsed >= 1 ? maxBucket : (int) Math.round(elapsed * maxBucket));
         List<Cat> cats = buildCats();
-        String currency = Currencies.getDefault();
+        // Ist und Soll stehen in der Basiswährung (Fremdwährungskonten umgerechnet).
+        String currency = Currencies.forTotals();
         renderSection(cats, true, getString(R.string.budget_income_header), currency);
         renderSection(cats, false, getString(R.string.budget_expense_header), currency);
     }
@@ -737,7 +738,8 @@ public class BudgetActivity extends LocalizedActivity {
         row.addView(text, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView amount = new TextView(this);
-        String currency = Currencies.getDefault();
+        // Die einzelne Buchung in der Währung ihres Kontos – so steht sie dort.
+        String currency = Currencies.forAccount(b.account);
         String suffix = partial ? " " + getString(R.string.booking_row_partial_suffix) : "";
         amount.setText(MoneyFormat.display(displayCents, currency) + suffix);
         amount.setTextColor(getColor(displayCents >= 0 ? R.color.income_green : R.color.expense_red));

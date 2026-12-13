@@ -201,6 +201,9 @@ public class KmyImporter {
         return data;
     }
 
+    /** Kurse aus den Transaktionen, siehe {@link #collectRates}. */
+    private final de.spahr.ausgaben.util.FxTable txRates = new de.spahr.ausgaben.util.FxTable();
+
     private static boolean needsConversion(String currency, String base) {
         return base != null && !base.isEmpty() && currency != null && !currency.isEmpty()
                 && !currency.equalsIgnoreCase(base);
@@ -452,9 +455,50 @@ public class KmyImporter {
         return doc.baseCurrency();
     }
 
-    /** Devisenkurse der Datei. */
+    /**
+     * Devisenkurse der Datei. Fehlt für ein Währungspaar jeder Eintrag in der Kurstabelle, kommen die
+     * Kurse aus den eingelesenen Buchungen dazu ({@link #collectRates}) – sonst zählte ein
+     * Fremdwährungskonto in den Summen mit seinem rohen Betrag.
+     */
     public de.spahr.ausgaben.util.FxTable exchangeRates() {
-        return doc.fxTable();
+        de.spahr.ausgaben.util.FxTable file = doc.fxTable();
+        de.spahr.ausgaben.util.FxTable out = new de.spahr.ausgaben.util.FxTable();
+        for (Object[] e : file.entries()) {
+            out.add((String) e[0], (String) e[1], (Double) e[2], (Long) e[3]);
+        }
+        for (Object[] e : txRates.entries()) {
+            String from = (String) e[0];
+            String to = (String) e[1];
+            if (Double.isNaN(file.rate(from, to, 0))) {
+                out.add(from, to, (Double) e[2], (Long) e[3]);
+            }
+        }
+        return out;
+    }
+
+    /**
+     * Merkt die Kurse einer Transaktion: Ein Split auf ein Konto (oder eine Kategorie) in anderer
+     * Währung als die Transaktion trägt {@code value} in der Transaktionswährung und {@code shares} in
+     * seiner eigenen – ihr Verhältnis ist der Kurs, den KMyMoney gebucht hat.
+     */
+    private void collectRates(List<String[]> splits, String commodity, long date) {
+        if (commodity == null || commodity.isEmpty()) {
+            return;
+        }
+        for (String[] s : splits) {
+            if (s.length <= 4 || doc.accountTypeOf(s[0]) == 15) {
+                continue;   // Wertpapier: shares ist die Stückzahl
+            }
+            String own = doc.accountCurrencyOf(s[0]);
+            if (own.isEmpty() || own.equalsIgnoreCase(commodity)) {
+                continue;
+            }
+            double value = KmyDocument.fractionToDouble(s[1]);
+            double shares = KmyDocument.fractionToDouble(s[4]);
+            if (value != 0 && shares != 0) {
+                txRates.add(commodity, own, Math.abs(shares / value), date);
+            }
+        }
     }
 
     public java.util.Map<String, Integer> accountTypes() {
@@ -661,6 +705,41 @@ public class KmyImporter {
         return valueToCents(split[1]);
     }
 
+    /**
+     * Betrag eines Kategorie-Splits in der Währung des <b>Kontos</b> der Buchung. Der Kategorie-Split
+     * selbst steht in der Währung der Kategorie (meist der Basiswährung) – auf einem IDR-Konto wären die
+     * Teile einer Splitbuchung dann Euro, der Kopf Rupiah. Die App hält alle Beträge einer Buchung in
+     * Kontowährung und rechnet erst in den Summen um ({@link de.spahr.ausgaben.db.CurrencyContext}).
+     *
+     * <p>{@code value} steht in der Transaktionswährung; das Verhältnis {@code shares/value} des eigenen
+     * Splits ist der Kurs, den KMyMoney für diese Buchung genommen hat.</p>
+     */
+    private long inOwnCurrency(String[] categorySplit, String[] own) {
+        double ratio = ownRatio(own);
+        if (Double.isNaN(ratio)) {
+            return valueToCents(categorySplit[1]);
+        }
+        return Math.round(KmyDocument.fractionToDouble(categorySplit[1]) * ratio * 100);
+    }
+
+    /** Wurde der eigene Split umgerechnet (Konto in anderer Währung als die Transaktion)? */
+    private static boolean isConverted(String[] own) {
+        return !Double.isNaN(ownRatio(own));
+    }
+
+    /** {@code shares/value} des eigenen Splits; {@code NaN}, wenn beide gleich sind oder einer fehlt. */
+    private static double ownRatio(String[] own) {
+        if (own.length <= 4 || own[4].isEmpty()) {
+            return Double.NaN;
+        }
+        double value = KmyDocument.fractionToDouble(own[1]);
+        double shares = KmyDocument.fractionToDouble(own[4]);
+        if (value == 0 || shares == 0 || Math.abs(shares - value) < 1e-9) {
+            return Double.NaN;
+        }
+        return shares / value;
+    }
+
     private Booking toBooking(String accountId, String accountName, String postdate, String entrydate,
                               String txMemo, String commodity, List<String[]> splits) {
         if (splits == null) {
@@ -685,6 +764,7 @@ public class KmyImporter {
         b.note = !own[3].isEmpty() ? own[3] : txMemo;
         b.tags = tagsOf(splits);
         b.createdAt = parseDate(postdate, entrydate);
+        collectRates(splits, commodity, b.createdAt);
         b.exported = true;
         b.reconciled = isReconciled(splits);
 
@@ -725,7 +805,7 @@ public class KmyImporter {
             // In der Umbuchung versteckte Ausgaben/Einnahmen (Gebühr/Steuer): separat sichern, damit sie in
             // den Kategorien-Auswertungen auftauchen, ohne die Umbuchung/Buchungsliste zu verändern.
             for (String[] cs : categorySplits) {
-                long catValue = amountOf(cs, commodity);   // Ausgabe-Kategorie in kMyMoney: > 0
+                long catValue = inOwnCurrency(cs, own);    // Ausgabe-Kategorie in kMyMoney: > 0
                 if (catValue == 0) {
                     continue;
                 }
@@ -754,7 +834,7 @@ public class KmyImporter {
         if (categorySplits.size() >= 2) {
             b.parts = new ArrayList<>();
             for (String[] cs : categorySplits) {
-                long catValue = amountOf(cs, commodity);
+                long catValue = inOwnCurrency(cs, own);
                 long partial = b.isIncome ? -catValue : catValue;
                 // Kategorietyp aus der (noch eindeutigen) kMyMoney-Konto-ID dieses Splits – Typ 12 =
                 // Einnahme, 13 = Ausgabe (categorySplits ist bereits auf 12/13 gefiltert).
@@ -769,6 +849,15 @@ public class KmyImporter {
                 if (main == null || Math.abs(p.amountCents) > Math.abs(main.amountCents)) {
                     main = p;
                 }
+            }
+            if (main != null && isConverted(own)) {
+                // Umgerechnete Teile runden einzeln; den Rest trägt der größte, damit die Teile
+                // genau den Betrag ergeben, der auf dem Konto steht.
+                long sum = 0;
+                for (BookingSplit p : b.parts) {
+                    sum += p.amountCents;
+                }
+                main.amountCents += b.amountCents - sum;
             }
             b.category = main == null ? "" : main.category;
             b.categoryIsIncome = main == null ? null : main.categoryIsIncome;

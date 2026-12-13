@@ -1,0 +1,3 @@
+Konten in Fremdwährung zählen in den Auswertungen jetzt umgerechnet: „Wofür geht mein Geld?“, Budget, Bestände, gefilterte Summen und geplante Buchungen rechnen sie zum Kurs des Buchungstags in die Basiswährung um.
+Nextcloud mit LDAP oder Anmeldung per E-Mail: Die App findet die interne Benutzerkennung selbst.
+Benachrichtigungs-Buchungen werden auch angeboten, wenn die Aktualisierung scheitert.

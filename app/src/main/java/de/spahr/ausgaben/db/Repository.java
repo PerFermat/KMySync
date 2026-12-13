@@ -77,14 +77,15 @@ public class Repository {
         this.analysisExtraDao = db.analysisExtraDao();
         this.kmyPendingDeleteDao = db.kmyPendingDeleteDao();
         this.scheduledAdvanceDao = db.scheduledAdvanceDao();
-        this.budgetRepo = new BudgetRepository(bookingDao, budgetDao, categoryTypeDao, executor, mainHandler);
+        this.budgetRepo = new BudgetRepository(appContext, bookingDao, budgetDao, categoryTypeDao, executor, mainHandler);
         this.depotRepo = new DepotRepository(db, securityDao, appContext, executor, mainHandler);
         this.groupRepo = new AccountGroupRepository(accountDao, accountGroupDao, executor, mainHandler);
         this.scheduledRepo = new ScheduledRepository(scheduledTransactionDao, scheduledSplitDao,
                 scheduledAdvanceDao, securityDao, executor, mainHandler);
         this.languageRepo = new LanguageRepository(translationDao, executor, mainHandler);
         this.placeRepo = new PlaceRepository(placeEntryDao, bookingDao, executor, mainHandler);
-        this.aliasResolver = new AliasResolver(bookingDao, correctionDao, accountDao, executor, mainHandler);
+        this.aliasResolver = new AliasResolver(bookingDao, correctionDao, accountDao, executor, mainHandler,
+                () -> CurrencyContext.load(appContext));
         this.notificationTemplates = new NotificationTemplateStore(appContext, db);
     }
 
@@ -121,17 +122,7 @@ public class Repository {
     /** Basiswährung, Kontowährungen und Devisenkurse für die Umrechnung in den Summen. */
     public void getCurrencyContext(final Callback<CurrencyContext> callback) {
         executor.execute(() -> {
-            de.spahr.ausgaben.util.FxTable fx = new de.spahr.ausgaben.util.FxTable();
-            for (FxRate r : AppDatabase.getInstance(appContext).fxRateDao().getAll()) {
-                fx.add(r.fromCur, r.toCur, r.rate, r.date);
-            }
-            java.util.Map<String, String> currencies = new java.util.HashMap<>();
-            for (Account a : accountDao.getAll()) {
-                currencies.put(a.name.toLowerCase(java.util.Locale.ROOT), a.currency);
-            }
-            final CurrencyContext c = new CurrencyContext(
-                    new de.spahr.ausgaben.settings.SettingsStore(appContext).getBaseCurrency(),
-                    currencies, fx);
+            final CurrencyContext c = CurrencyContext.load(appContext);
             mainHandler.post(() -> callback.onResult(c));
         });
     }

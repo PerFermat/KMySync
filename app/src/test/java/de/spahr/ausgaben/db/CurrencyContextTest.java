@@ -81,4 +81,65 @@ public class CurrencyContextTest {
         fx.add("USD", "EUR", 0.9, JAN);
         assertTrue(new CurrencyContext("", cur, fx).foreignBalances(BOOKINGS).isEmpty());
     }
+
+    /** Einzelbetrag zum Kurs seines Tages; Basiskonto und Konto ohne Kurs unverändert. */
+    @Test
+    public void einzelbetragZumKursDesTages() {
+        CurrencyContext c = ctx();
+        assertEquals(9_000, c.toBaseCents("Konto USD", 10_000, JAN));
+        assertEquals(8_000, c.toBaseCents("Konto USD", 10_000, NOV));
+        assertEquals(10_000, c.toBaseCents("Girokonto", 10_000, NOV));
+        assertEquals(10_000, c.toBaseCents("Konto CHF", 10_000, NOV));
+        assertTrue(c.hasForeign());
+    }
+
+    /** Issue #15: 393.022 IDR sind gut 20 €, nicht 393.022 €. */
+    @Test
+    public void rupiahInEuro() {
+        Map<String, String> cur = new HashMap<>();
+        cur.put("konto idr", "IDR");
+        FxTable fx = new FxTable();
+        fx.add("EUR", "IDR", 19_640, JAN);   // nur das Gegenpaar gepflegt
+        CurrencyContext c = new CurrencyContext("EUR", cur, fx);
+        assertEquals(2_001, c.toBaseCents("Konto IDR", 39_302_200, NOV));
+    }
+
+    /** Gegenseite einer Umbuchung: in die Währung des anderen Kontos. */
+    @Test
+    public void umbuchungInDieWaehrungDesGegenkontos() {
+        CurrencyContext c = ctx();
+        assertEquals(8_000, c.convertCents("Konto USD", "Girokonto", 10_000));
+        assertEquals(10_000, c.convertCents("Girokonto", "Girokonto", 10_000));
+        assertEquals(10_000, c.convertCents("Konto USD", "Konto CHF", 10_000));
+    }
+
+    /** Kategoriesummen: Fremdwährungszeilen umrechnen, je Kategorie und Typ zusammenfassen. */
+    @Test
+    public void kategoriesummenInBasiswaehrung() {
+        Map<String, String> cur = new HashMap<>();
+        cur.put("konto idr", "IDR");
+        cur.put("girokonto", "EUR");
+        FxTable fx = new FxTable();
+        fx.add("IDR", "EUR", 1.0 / 19_640, JAN);
+        CurrencyContext c = new CurrencyContext("EUR", cur, fx);
+        java.util.List<CategorySum> rows = Arrays.asList(
+                sum("Essen", false, "", 0, -1_500),
+                sum("Essen", false, "Konto IDR", NOV, -39_302_200),
+                sum("Essen", true, "", 0, 300));
+        java.util.List<CategorySum> out = BudgetRepository.foldSums(rows, c);
+        assertEquals(2, out.size());
+        assertEquals(-1_500 - 2_001, out.get(0).total);
+        assertEquals(Boolean.FALSE, out.get(0).catIsIncome);
+        assertEquals(300, out.get(1).total);
+    }
+
+    private static CategorySum sum(String cat, boolean income, String account, long day, long total) {
+        CategorySum s = new CategorySum();
+        s.category = cat;
+        s.catIsIncome = income;
+        s.account = account;
+        s.day = day;
+        s.total = total;
+        return s;
+    }
 }

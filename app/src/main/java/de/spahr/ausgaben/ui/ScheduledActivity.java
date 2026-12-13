@@ -70,6 +70,8 @@ public class ScheduledActivity extends LocalizedActivity {
     private ExportBand exportBand;
 
     private List<ScheduledTransaction> all = new ArrayList<>();
+    /** Umrechnung der Fremdwährungskonten für die Summen; {@code null}, bis sie geladen ist. */
+    private de.spahr.ausgaben.db.CurrencyContext currencyContext;
     /** {@code kmy_id} → bereits erledigte/übersprungene Termine: neue nächste Fälligkeit ({@code 0} = fertig). */
     private java.util.Map<String, Long> advances = new java.util.HashMap<>();
 
@@ -184,10 +186,13 @@ public class ScheduledActivity extends LocalizedActivity {
 
     /** Planungen + Vormerkungen laden und neu zeichnen. */
     private void reload() {
-        repository.getScheduledTransactionsWithAdvances(data -> {
-            all = data.transactions;
-            advances = data.advances;
-            render();
+        repository.getCurrencyContext(cc -> {
+            currencyContext = cc;
+            repository.getScheduledTransactionsWithAdvances(data -> {
+                all = data.transactions;
+                advances = data.advances;
+                render();
+            });
         });
     }
 
@@ -366,12 +371,13 @@ public class ScheduledActivity extends LocalizedActivity {
                     continue;
                 }
                 items.add(new Occurrence(due, st, due == base));
+                long cents = sumCents(st);
                 if (st.kind == ScheduledTransaction.KIND_INCOME) {
-                    sumIncomeCents += st.amountCents;
+                    sumIncomeCents += cents;
                 } else if (st.kind == ScheduledTransaction.KIND_EXPENSE) {
-                    sumExpenseCents += st.amountCents;
+                    sumExpenseCents += cents;
                 } else {
-                    sumTransferCents += st.amountCents;
+                    sumTransferCents += cents;
                 }
             }
         }
@@ -397,6 +403,17 @@ public class ScheduledActivity extends LocalizedActivity {
 
     // ---- Saldo-Streifen ----
 
+    /**
+     * Betrag einer Planung für die Summen: über alle Konten in der Basiswährung (Fremdwährung zum
+     * heutigen Kurs), im gefilterten Konto in dessen Währung.
+     */
+    private long sumCents(ScheduledTransaction st) {
+        if (!fAccount.isEmpty() || currencyContext == null) {
+            return st.amountCents;
+        }
+        return currencyContext.toBaseCents(st.account, st.amountCents);
+    }
+
     private void showSaldo() {
         long value;
         int labelRes;
@@ -419,7 +436,8 @@ public class ScheduledActivity extends LocalizedActivity {
             labelRes = value < 0 ? R.string.sched_saldo_deficit : R.string.sched_saldo_surplus;
             color = value < 0 ? R.color.expense_red : R.color.income_green;
         }
-        saldoValue.setText(MoneyFormat.display(value, Currencies.getDefault()));
+        saldoValue.setText(MoneyFormat.display(value,
+                fAccount.isEmpty() ? Currencies.forTotals() : Currencies.forAccount(fAccount)));
         saldoValue.setTextColor(getColor(color));
         saldoLabel.setText(getString(labelRes));
     }
