@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insights_own_balance">(own balance)</string>
+    <string name="insights_unimported_subaccounts">Some subaccounts are not imported (%1$d). Totals include available accounts only.</string>
+</resources>

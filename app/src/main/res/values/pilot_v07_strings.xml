@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pilot_custom_date_range">Custom Date Range</string>
+    <string name="pilot_edit_date_range">Edit date range</string>
+    <string name="pilot_apply_date_range">Apply</string>
+    <string name="pilot_account_tree">Account Tree</string>
+    <string name="pilot_tree_flow_period">Income &amp; Expense period</string>
+    <string name="pilot_expand_all">Expand all</string>
+    <string name="pilot_collapse_all">Collapse all</string>
+    <string name="pilot_unavailable_balances">Balances unavailable</string>
+</resources>

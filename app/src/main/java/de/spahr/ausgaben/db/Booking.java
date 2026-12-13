@@ -136,10 +136,13 @@ public class Booking {
     @ColumnInfo(name = "reconciled", defaultValue = "0")
     public boolean reconciled;
 
-    /**
-     * Unbenutzt (Spalte bleibt aus Migrationsgründen bestehen). Die Lösch-Synchronisierung mit der
-     * .kmy-Datei ({@code KmyPendingDelete}) identifiziert Transaktionen stattdessen über Konto, Datum
-     * und Betrag, da importierte Buchungen keine KMyMoney-Transaktions-id kennen.
+    // Reporting-only markers for imported mixed ledger/category transactions.
+    // Reuse the previously dormant source ID column; no database schema migration.
+    public static final String MIXED_FLOW_OWNER_PREFIX = "mixed-owner:";
+    public static final String MIXED_FLOW_PEER_PREFIX = "mixed-peer:";
+
+    /** Source transaction ID with reporting role prefix for mixed imports only.
+     * Export/edit identification continues to use the existing signatures, not this marker.
      */
     @NonNull
     @ColumnInfo(name = "kmy_tx_id")

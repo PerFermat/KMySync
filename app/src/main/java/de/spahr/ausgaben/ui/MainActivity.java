@@ -1455,6 +1455,7 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
         setMenuTitle(menu, R.id.action_export_receipts, R.string.action_export_receipts);
         setMenuTitle(menu, R.id.action_filter, R.string.action_filter);
         setMenuTitle(menu, R.id.action_reports, R.string.action_reports);
+        setMenuTitle(menu, R.id.action_financial_insights, R.string.insights_title);
         setMenuTitle(menu, R.id.action_analysis, R.string.action_analysis);
         setMenuTitle(menu, R.id.action_categories, R.string.action_categories);
         setMenuTitle(menu, R.id.action_balance, R.string.action_balance);
@@ -1516,6 +1517,9 @@ public class MainActivity extends LocalizedActivity implements HostedDialog.Host
             return true;
         } else if (id == R.id.action_filter) {
             showFilterDialog();
+            return true;
+        } else if (id == R.id.action_financial_insights) {
+            startActivity(new Intent(this, FinancialInsightsActivity.class));
             return true;
         } else if (id == R.id.action_analysis) {
             Intent i = new Intent(this, AnalysisActivity.class);

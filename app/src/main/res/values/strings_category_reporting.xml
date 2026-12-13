@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_category_own_transactions">Own transactions</string>
+    <string name="report_category_filter">Category filter (detail only)</string>
+    <string name="report_category_unavailable">Selected category unavailable. Choose another category or All.</string>
+    <string name="report_category_selected_total">Selected category total</string>
+</resources>

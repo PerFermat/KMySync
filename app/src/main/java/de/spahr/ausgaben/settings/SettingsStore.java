@@ -155,6 +155,85 @@ public class SettingsStore {
         return profilePrefix + baseKey;
     }
 
+    /** Profile-local, source-bound metadata only. Never exported to KMyMoney. */
+    public String reportHierarchySource() {
+        return new org.json.JSONArray(java.util.Arrays.asList(getServerType(),getUrl(),getUser(),getKmyPath())).toString();
+    }
+
+    public void saveReportHierarchy(de.spahr.ausgaben.reporting.AccountHierarchy hierarchy,String source) {
+        if(!isKmySource()||!reportHierarchySource().equals(source))return;
+        try {
+            org.json.JSONObject o=new org.json.JSONObject();
+            o.put("source",source);
+            o.put("ids",new org.json.JSONObject(hierarchy.idsByLabel));
+            o.put("parents",new org.json.JSONObject(hierarchy.parentsById));
+            o.put("currencies",new org.json.JSONObject(hierarchy.currenciesById));
+            o.put("incomeCategories",new org.json.JSONObject(hierarchy.incomeCategoryIds));
+            o.put("expenseCategories",new org.json.JSONObject(hierarchy.expenseCategoryIds));
+            o.put("categoryNames",new org.json.JSONObject(hierarchy.categoryNamesById));
+            prefs.edit().putString(pk("report_account_hierarchy"),o.toString()).apply();
+        } catch (org.json.JSONException|RuntimeException e) {
+            android.util.Log.w("SettingsStore","Unable to save report hierarchy",e);
+        }
+    }
+
+    public de.spahr.ausgaben.reporting.AccountHierarchy getReportHierarchy() {
+        if(!isKmySource())return de.spahr.ausgaben.reporting.AccountHierarchy.empty();
+        try {
+            org.json.JSONObject o=new org.json.JSONObject(prefs.getString(pk("report_account_hierarchy"),"{}"));
+            if(reportHierarchySource().equals(o.optString("source")))
+                return new de.spahr.ausgaben.reporting.AccountHierarchy(readStringMap(o.getJSONObject("ids")),readStringMap(o.getJSONObject("parents")),
+                        o.optJSONObject("currencies")==null?java.util.Collections.emptyMap():readStringMap(o.getJSONObject("currencies")),
+                        o.optJSONObject("incomeCategories")==null?java.util.Collections.emptyMap():readStringMap(o.getJSONObject("incomeCategories")),
+                        o.optJSONObject("expenseCategories")==null?java.util.Collections.emptyMap():readStringMap(o.getJSONObject("expenseCategories")),
+                        o.optJSONObject("categoryNames")==null?java.util.Collections.emptyMap():readStringMap(o.getJSONObject("categoryNames")));
+        } catch (org.json.JSONException|RuntimeException e) {
+            android.util.Log.w("SettingsStore","Unable to read report hierarchy",e);
+        }
+        return de.spahr.ausgaben.reporting.AccountHierarchy.empty();
+    }
+
+    /** Profile and source scoped reporting-only classifications; backed up with settings. */
+    private String corporateActionPref(){
+        return pk("report_corporate_actions_"+de.spahr.ausgaben.reporting.FixedDepositAccountLink.sourceKey(isKmySource(),reportHierarchySource()));
+    }
+    public java.util.Map<String,String> getReportCorporateActions(){
+        try{return readStringMap(new org.json.JSONObject(prefs.getString(corporateActionPref(),"{}")));}
+        catch(org.json.JSONException|RuntimeException e){android.util.Log.w("SettingsStore","Invalid report classifications",e);return java.util.Collections.emptyMap();}
+    }
+    public void setReportCorporateAction(String movementKey,boolean noncash){
+        setReportCorporateAction(movementKey,noncash?"noncash":null);
+    }
+    public void setReportCorporateAction(String movementKey,String classification){
+        if(classification!=null&&!"noncash".equals(classification)&&!"transfer".equals(classification))
+            throw new IllegalArgumentException("Classification");
+        java.util.Map<String,String> map=new java.util.LinkedHashMap<>(getReportCorporateActions());
+        if(classification!=null)map.put(movementKey,classification);else map.remove(movementKey);
+        prefs.edit().putString(corporateActionPref(),new org.json.JSONObject(map).toString()).apply();
+    }
+
+    private String reportXirrExclusionPref(){
+        return pk("report_xirr_exclusions_"+de.spahr.ausgaben.reporting.FixedDepositAccountLink.sourceKey(isKmySource(),reportHierarchySource()));
+    }
+    public java.util.Map<String,String> getReportXirrExclusions(){
+        try{return readStringMap(new org.json.JSONObject(prefs.getString(reportXirrExclusionPref(),"{}")));}
+        catch(org.json.JSONException|RuntimeException e){android.util.Log.w("SettingsStore","Invalid XIRR exclusions",e);return java.util.Collections.emptyMap();}
+    }
+    public void setReportXirrExclusion(String securityId,String reason){
+        if(securityId==null||securityId.isEmpty())throw new IllegalArgumentException("Security ID required");
+        java.util.Map<String,String> map=new java.util.LinkedHashMap<>(getReportXirrExclusions());
+        if(reason==null)map.remove(securityId);else map.put(securityId,"saved:"+reason);
+        prefs.edit().putString(reportXirrExclusionPref(),new org.json.JSONObject(map).toString()).apply();
+    }
+
+    private static java.util.Map<String,String> readStringMap(org.json.JSONObject o) throws org.json.JSONException {
+        java.util.Map<String,String> out=new java.util.LinkedHashMap<>();
+        for(java.util.Iterator<String> it=o.keys();it.hasNext();){
+            String k=it.next();out.put(k,o.getString(k));
+        }
+        return out;
+    }
+
     /**
      * Die verschlüsselte Prefs-Datei wird einmal je Prozess aufgebaut.
      *
@@ -876,6 +955,11 @@ public class SettingsStore {
         return c == null ? "" : c.trim();
     }
 
+    /** Imported KMyMoney valuations are in the file's base currency, not the entry-form default. */
+    public String getReportingCurrency() {
+        return de.spahr.ausgaben.reporting.ReportCurrency.reportingBase(isKmySource(),getBaseCurrency(),getCurrency());
+    }
+
     public void setBaseCurrency(String currency) {
         prefs.edit().putString(pk(KEY_BASE_CURRENCY), currency == null ? "" : currency.trim()).apply();
     }
@@ -889,6 +973,54 @@ public class SettingsStore {
     public void setNumberFormat(String format) {
         prefs.edit().putString(pk(KEY_NUMBER_FORMAT),
                 format == null ? NUMBER_FORMAT_PLAIN_COMMA : format.trim()).apply();
+    }
+
+    /** Dashboard privacy: one bit per block, scoped to the active profile. */
+    public int getHomeHiddenBlocks() { return prefs.getInt(pk("home_hidden_blocks"),0)&31; }
+    public void setHomeHiddenBlocks(int mask) { prefs.edit().putInt(pk("home_hidden_blocks"),mask&31).apply(); }
+
+    /** Display preferences for the read-only reports, scoped to this profile. */
+    public String getReportUnit() {
+        return prefs.getString(pk("report_unit"), "ACTUAL");
+    }
+
+    public String getReportNumberStyle() {
+        String value = prefs.getString(pk("report_number_style"), "");
+        if (value != null && !value.isEmpty()) return value;
+        switch (getNumberFormat()) {
+            case NUMBER_FORMAT_EN_GROUP: return "INTERNATIONAL";
+            case NUMBER_FORMAT_DE_GROUP: return "EUROPEAN";
+            case NUMBER_FORMAT_PLAIN_DOT: return "PLAIN_DOT";
+            default: return "PLAIN_COMMA";
+        }
+    }
+
+    /** Month number 1–12; independent of country, currency and the legacy budget year. */
+    public int getReportYearStart() {
+        int month = prefs.getInt(pk("report_year_start"), 1);
+        return month >= 1 && month <= 12 ? month : 1;
+    }
+
+    public void setReportYearStart(int month) {
+        if (month < 1 || month > 12) throw new IllegalArgumentException("Month");
+        prefs.edit().putInt(pk("report_year_start"), month).apply();
+    }
+
+    public int getReportAssetClass(long accountId, int fallback) {
+        return prefs.getInt(pk("report_asset_class_" + accountId), fallback);
+    }
+
+    public void clearReportAssetClass(long accountId) {
+        prefs.edit().remove(pk("report_asset_class_" + accountId)).apply();
+    }
+
+    public void setReportAssetClass(long accountId, int value) {
+        prefs.edit().putInt(pk("report_asset_class_" + accountId), value).apply();
+    }
+
+    public void setReportDisplay(String unit, String style) {
+        prefs.edit().putString(pk("report_unit"), unit)
+                .putString(pk("report_number_style"), style).apply();
     }
 
     /** Gewähltes CSV-Spaltentrennzeichen (";" Standard oder ","). Nur im CSV-Modus relevant. */

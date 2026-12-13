@@ -85,6 +85,10 @@ public interface AccountDao {
             + ORDER)
     List<String> getNamesInGroup(long groupId);
 
+    /** Historical reporting includes closed members of a selected group. */
+    @Query("SELECT name FROM account WHERE id IN (SELECT account_id FROM account_group_member WHERE group_id = :groupId)" + ORDER)
+    List<String> getNamesInGroupForReports(long groupId);
+
     /** KMyMoney-Kontotyp setzen (beim Import). */
     @Query("UPDATE account SET acct_type = :type WHERE name = :name")
     void setType(String name, int type);
@@ -95,6 +99,9 @@ public interface AccountDao {
     /** Alle Konten – auch geschlossene – für die Verwaltungsliste. */
     @Query("SELECT * FROM account" + ORDER)
     List<Account> getAllOrdered();
+
+    @Query("SELECT name FROM account WHERE id = :id")
+    String getReportAccountName(long id);
 
     @Query("SELECT id FROM account WHERE name = :name")
     Long getIdByName(String name);

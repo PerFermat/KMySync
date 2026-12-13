@@ -15,6 +15,9 @@ public interface AnalysisExtraDao {
     @Insert
     void insert(AnalysisExtra extra);
 
+    @Query("SELECT * FROM analysis_extra WHERE created_at >= :fromMs AND created_at <= :toMs")
+    java.util.List<AnalysisExtra> getForReports(long fromMs, long toMs);
+
     @Query("DELETE FROM analysis_extra WHERE account = :account")
     void deleteByAccount(String account);
 

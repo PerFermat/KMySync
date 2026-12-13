@@ -1,0 +1,6 @@
+<resources>
+    <color name="insights_nav_background">#101216</color>
+    <color name="insights_nav_text">#B4BEC9</color>
+    <color name="insights_nav_selected">#90CAF9</color>
+    <color name="insights_nav_add">#287A50</color>
+</resources>

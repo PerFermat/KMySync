@@ -63,7 +63,7 @@ public final class BackupStore {
      */
     private static final String SETTINGS_FILE = "ausgaben_settings";
     private static final String[] PROFILE_PREFIXED_FILES = {
-            SETTINGS_FILE, "ausgaben_places", "ausgaben_statements", "receipts"};
+            SETTINGS_FILE, "ausgaben_places", "ausgaben_statements", "receipts", "ausgaben_fd"};
     /**
      * Geräteweite Prefs-Dateien ohne Profil-Bezug – nur in einer Alle-Profile-Sicherung dabei.
      *

@@ -121,6 +121,7 @@ class MainImportFlow {
             return;
         }
         host.showProgress(activity.getString(R.string.progress_download));
+        final String hierarchySource=settings.reportHierarchySource();
         new Thread(() -> {
             try {
                 byte[] raw = RemoteStorage.waiting(settings,
@@ -137,7 +138,7 @@ class MainImportFlow {
                     if (accounts.isEmpty() && depots.isEmpty()) {
                         Toast.makeText(activity, R.string.kmy_no_files, Toast.LENGTH_LONG).show();
                     } else {
-                        chooseAccountForImport(importer, accounts, depots);
+                        chooseAccountForImport(importer, accounts, depots,hierarchySource);
                     }
                 });
             } catch (Exception e) {
@@ -150,7 +151,7 @@ class MainImportFlow {
      * Auswahl-Dialog mit Mehrfachauswahl: mehrere Konten (und/oder Depots) auf einmal importieren.
      * Bereits importierte Konten (in der App vorhanden) werden ausgeblendet; Depots mit „(Depot)" markiert.
      */
-    private void chooseAccountForImport(KmyImporter importer, List<String> accounts, List<String> depots) {
+    private void chooseAccountForImport(KmyImporter importer, List<String> accounts, List<String> depots,String hierarchySource) {
         // Bereits vorhandene App-Konten/Depots ausblenden – nur noch nicht importierte anbieten.
         // Konten inkl. geschlossener (importedAccounts), damit auch geschlossene nicht erneut erscheinen.
         final List<String> newAccounts = new ArrayList<>();
@@ -204,7 +205,7 @@ class MainImportFlow {
                     if (accountTargets.isEmpty() && depotTargets.isEmpty()) {
                         return; // nichts angehakt
                     }
-                    startBatchImport(importer, accountTargets, depotTargets);
+                    startBatchImport(importer, accountTargets, depotTargets,hierarchySource);
                 })
                 .show();
     }
@@ -215,7 +216,7 @@ class MainImportFlow {
      * Meldung, am Ende wird die Liste still aktualisiert.
      */
     private void startBatchImport(KmyImporter importer, List<String> accountTargets,
-                                  List<String> depotTargets) {
+                                  List<String> depotTargets,String hierarchySource) {
         if (ExportBand.blocksImport(activity)) {
             return;
         }
@@ -227,7 +228,7 @@ class MainImportFlow {
         new Thread(() -> {
             try {
                 if (accountTargets.isEmpty()) {
-                    Ui.post(activity, () -> importDepotsThenFinish(importer, budget, depotTargets));
+                    Ui.post(activity, () -> importDepotsThenFinish(importer, budget, depotTargets,hierarchySource));
                     return;
                 }
                 // Ein Lesedurchlauf für ALLE Konten (vorher: einer je Konto über die ganze Datei).
@@ -253,7 +254,7 @@ class MainImportFlow {
                         importBanner.phase(activity.getString(R.string.import_stage_saving),
                                 budget.from(de.spahr.ausgaben.export.KmyAccountImport.BOOKINGS_WRITE),
                                 budget.to(de.spahr.ausgaben.export.KmyAccountImport.BOOKINGS_WRITE)),
-                        res -> importDepotsThenFinish(importer, budget, depotTargets)));
+                        res -> importDepotsThenFinish(importer, budget, depotTargets,hierarchySource)));
             } catch (Exception e) {
                 postImportError(e);
             }
@@ -263,8 +264,9 @@ class MainImportFlow {
     /** Importiert die Depots der Reihe nach; am Ende Banner auf 100 % und Liste aktualisieren. */
     private void importDepotsThenFinish(KmyImporter importer,
                                         de.spahr.ausgaben.export.ImportBudget budget,
-                                        List<String> depots) {
+                                        List<String> depots,String hierarchySource) {
         if (depots.isEmpty()) {
+            settings.saveReportHierarchy(importer.reportHierarchy(),hierarchySource);
             completeImport();
             return;
         }
@@ -281,7 +283,7 @@ class MainImportFlow {
             try {
                 KmyImporter.DepotData data = importer.importDepot(depot, readListener);
                 repository.replaceDepotImport(depot, data.securities, data.transactions, data.prices, data.closed,
-                        writeListener, () -> importDepotsThenFinish(importer, budget, rest));
+                        writeListener, () -> importDepotsThenFinish(importer, budget, rest,hierarchySource));
             } catch (Exception e) {
                 postImportError(e);
             }

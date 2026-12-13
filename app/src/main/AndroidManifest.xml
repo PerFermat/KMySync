@@ -42,18 +42,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.Ausgaben">
 
+        <!-- Existing explicit transaction intents and shortcuts retain their original target. -->
         <activity
             android:name=".ui.MainActivity"
-            android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <!-- Langdruck auf das App-Symbol → „Neue Ausgabe". -->
-            <meta-data
-                android:name="android.app.shortcuts"
-                android:resource="@xml/shortcuts" />
-        </activity>
+            android:exported="true" />
 
         <activity
             android:name=".ui.NewsActivity"
@@ -107,6 +99,31 @@
             android:exported="false"
             android:label="@string/map_pick_title"
             android:parentActivityName=".ui.AliasEditActivity" />
+
+        <activity
+            android:name=".ui.FixedDepositActivity"
+            android:exported="false"
+            android:label="@string/fd_title"
+            android:parentActivityName=".ui.FinancialInsightsActivity" />
+
+        <receiver android:name=".notify.FixedDepositReminderReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+            </intent-filter>
+        </receiver>
+
+        <activity
+            android:name=".ui.FinancialInsightsActivity"
+            android:exported="true"
+            android:label="@string/app_name">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity>
 
         <activity
             android:name=".ui.AnalysisActivity"

@@ -852,7 +852,7 @@ public class DepotActivity extends LocalizedActivity {
     }
 
     private String money(long cents) {
-        return de.spahr.ausgaben.settings.MoneyFormat.display(cents, Currencies.getDefault());
+        return de.spahr.ausgaben.settings.MoneyFormat.display(cents, de.spahr.ausgaben.reporting.ReportCurrency.label(new de.spahr.ausgaben.settings.SettingsStore(this).getReportingCurrency()));
     }
 
     /** Stückzahl im eingestellten Zahlenformat (siehe {@code MoneyFormat.SHARE_DECIMALS}). */

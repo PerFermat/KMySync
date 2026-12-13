@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_manage_details">Manage FD details</string>
+    <string name="fd_not_linked">Not linked to an account</string>
+    <string name="fd_link_unresolved">Unverified or unavailable account: %1$s</string>
+    <string name="fd_linked_account">Linked account: %1$s</string>
+    <string name="fd_ledger_balance">Account ledger balance</string>
+    <string name="fd_ledger_balance_note">Read-only account balance, which may include other deposits. It is not added to FD principal or net worth again.</string>
+    <string name="fd_link_note">Optional, read-only link. Select an imported account; deposit details are not exported to KMyMoney.</string>
+    <string name="fd_all_deposits">All fixed deposits</string>
+    <string name="fd_search_account">Search accounts</string>
+    <string name="fd_closed_account">Closed</string>
+</resources>

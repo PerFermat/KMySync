@@ -13,6 +13,8 @@ import java.nio.charset.StandardCharsets;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -366,6 +368,26 @@ public class KmyDocument implements KmyAbsicht.Konten {
             raw = sqlcipherEntschluesseln(context, raw).klar;
         }
         return KmySqlite.istSqlite(raw) ? KmySqlite.abbilden(context, raw).xml : gunzip(raw);
+    }
+
+    /** Complete source hierarchy, with exact existing import labels (including depots). */
+    public de.spahr.ausgaben.reporting.AccountHierarchy reportHierarchy() {
+        Map<String,String> labels=new LinkedHashMap<>(selectableAccounts);
+        labels.putAll(depotAccounts);
+        Map<String,String> income=new LinkedHashMap<>(),expense=new LinkedHashMap<>(),names=new LinkedHashMap<>();
+        Set<String> duplicateIncome=new HashSet<>(),duplicateExpense=new HashSet<>();
+        for(Map.Entry<String,String> e:categoryIdToPath.entrySet()){
+            String id=e.getKey(),path=e.getValue();
+            boolean isIncome=Boolean.TRUE.equals(categorySideOf(id));
+            Map<String,String> side=isIncome?income:expense;
+            Set<String> duplicates=isIncome?duplicateIncome:duplicateExpense;
+            if(side.putIfAbsent(path,id)!=null)duplicates.add(path);
+            names.put(id,accountName.get(id));
+        }
+        // Same-side duplicate paths cannot be assigned to one source account safely.
+        for(String path:duplicateIncome)income.remove(path);
+        for(String path:duplicateExpense)expense.remove(path);
+        return new de.spahr.ausgaben.reporting.AccountHierarchy(labels,accountParent,accountCurrency,income,expense,names);
     }
 
     /** Wählbare Konten (Anzeigenamen) in Dateireihenfolge. */

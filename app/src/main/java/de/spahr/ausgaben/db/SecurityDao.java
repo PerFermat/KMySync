@@ -49,6 +49,12 @@ public interface SecurityDao {
     @Query("SELECT name FROM security")
     List<String> getSecurityNames();
 
+    @Query("SELECT * FROM security_tx ORDER BY date ASC, id ASC")
+    List<SecurityTx> getAllReportTransactions();
+
+    @Query("SELECT * FROM security_tx_value_override")
+    List<SecurityTxValueOverride> getAllReportOverrides();
+
     /** Alle Bewegungen (Depot, Wertpapier, Datum, Stückzahl) über alle Depots, zeitlich sortiert. */
     @Query("SELECT depot, security_kmy_id AS kmyId, date, shares FROM security_tx ORDER BY date ASC")
     List<TxPoint> getAllTxPoints();

@@ -698,10 +698,11 @@ public class OnboardingActivity extends LocalizedActivity implements SmbWizardCo
                                   List<String> depotTargets) {
         showImportStatus(getString(R.string.onboarding_importing));
         final int importedCount = accountTargets.size() + depotTargets.size();
+        final String hierarchySource = settings.reportHierarchySource();
         new Thread(() -> {
             try {
                 if (accountTargets.isEmpty()) {
-                    post(() -> importDepotsThenFinish(importer, depotTargets, importedCount));
+                    post(() -> importDepotsThenFinish(importer, depotTargets, importedCount, hierarchySource));
                     return;
                 }
                 java.util.LinkedHashMap<String, List<Booking>> map =
@@ -714,15 +715,17 @@ public class OnboardingActivity extends LocalizedActivity implements SmbWizardCo
                 repository.applyExchangeRates(importer.baseCurrency(), importer.exchangeRates());
                 repository.applyCategoryTypes(importer.categoryTypes());
                 post(() -> repository.replaceImportAccounts(map, null,
-                        res -> importDepotsThenFinish(importer, depotTargets, importedCount)));
+                        res -> importDepotsThenFinish(importer, depotTargets, importedCount, hierarchySource)));
             } catch (Exception e) {
                 postImportError(e);
             }
         }).start();
     }
 
-    private void importDepotsThenFinish(KmyImporter importer, List<String> depots, int importedCount) {
+    private void importDepotsThenFinish(KmyImporter importer, List<String> depots, int importedCount, String hierarchySource) {
         if (depots.isEmpty()) {
+            // Persist source-bound reporting metadata only after the selected imports complete.
+            settings.saveReportHierarchy(importer.reportHierarchy(), hierarchySource);
             finishImport(importedCount);
             return;
         }
@@ -732,7 +735,7 @@ public class OnboardingActivity extends LocalizedActivity implements SmbWizardCo
             try {
                 KmyImporter.DepotData data = importer.importDepot(depot);
                 repository.replaceDepotImport(depot, data.securities, data.transactions, data.prices, data.closed, () ->
-                        importDepotsThenFinish(importer, rest, importedCount));
+                        importDepotsThenFinish(importer, rest, importedCount, hierarchySource));
             } catch (Exception e) {
                 postImportError(e);
             }

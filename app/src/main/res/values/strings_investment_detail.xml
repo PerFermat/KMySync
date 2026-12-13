@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="insights_investment_detail">Investment details</string>
+    <string name="insights_investment_summary">Investment summary</string>
+    <string name="insights_detail_unavailable">This investment is no longer in the selected report.</string>
+</resources>

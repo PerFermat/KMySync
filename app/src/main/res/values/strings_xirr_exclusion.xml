@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xirr_selected_result">Selected securities XIRR: %1$s</string>
+    <string name="xirr_selected_coverage">%1$d of %2$d security positions included (all depots of each security)</string>
+    <string name="xirr_selected_value">Known value included: %1$s · excluded: %2$s</string>
+    <string name="xirr_include_security">Include in portfolio XIRR</string>
+    <string name="xirr_exclude_session">Exclude for this report session</string>
+    <string name="xirr_exclude_saved">Exclude until manually re-enabled</string>
+    <string name="xirr_manage_exclusions">XIRR inclusion settings</string>
+    <string name="xirr_exclusion_details">Excluded securities</string>
+    <string name="xirr_exclusion_reason">Reason for exclusion</string>
+    <string name="xirr_reason_segregated">Segregated mutual fund portfolio</string>
+    <string name="xirr_reason_dividend">Unclaimed dividend or redemption</string>
+    <string name="xirr_reason_data">Incomplete historical data</string>
+    <string name="xirr_reason_other">Other</string>
+    <string name="xirr_exclusion_warning">Exclusion changes the selected XIRR only, not holdings, net worth or individual security returns. All positions of this security are included or excluded together. Excluding a linked restructuring or receivable can distort performance. Unresolved inputs in included securities still prevent a reliable return. The full portfolio remains shown separately.</string>
+</resources>

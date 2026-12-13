@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="holdings_known_total">Total known holdings</string>
+    <string name="holdings_scope_note">Securities and selected deposit / asset account balances. Account totals include descendants; expanded rows are details, not additional balances. XIRR is calculated on securities separately.</string>
+    <string name="holdings_hierarchy_unavailable">Account hierarchy unavailable for this selection. Refresh the KMyMoney accounts and depots before relying on consolidated balances.</string>
+</resources>

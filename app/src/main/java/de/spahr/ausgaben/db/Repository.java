@@ -89,6 +89,100 @@ public class Repository {
         this.notificationTemplates = new NotificationTemplateStore(appContext, db);
     }
 
+    /** Financial insights reads one consistent local snapshot; no accounting or sync writes. */
+    public void loadFinancialInsights(long groupId, long now, long[] trendDates, long monthStart,
+                                      Callback<FinancialInsightsData> callback, Callback<RuntimeException> onError) {
+        loadFinancialInsights(groupId, now, trendDates, monthStart, now, 1, 0, callback, onError);
+    }
+
+    public void loadFinancialInsights(long groupId, long now, long[] trendDates, long from, long to,
+                                      long previousFrom, long previousTo,
+                                      Callback<FinancialInsightsData> callback, Callback<RuntimeException> onError) {
+        loadFinancialInsights(groupId,0,now,trendDates,from,to,previousFrom,previousTo,callback,onError);
+    }
+
+    public void loadFinancialInsights(long groupId,long accountId,long now,long[] trendDates,long from,long to,
+                                      long previousFrom,long previousTo,Callback<FinancialInsightsData> callback,
+                                      Callback<RuntimeException> onError) {
+        final de.spahr.ausgaben.settings.SettingsStore settings =
+                new de.spahr.ausgaben.settings.SettingsStore(appContext);
+        final String baseCurrency = settings.getReportingCurrency();
+        executor.execute(() -> {
+            try {
+                final de.spahr.ausgaben.reporting.AccountHierarchy hierarchy=settings.getReportHierarchy();
+                FinancialInsightsData.Input input = db.runInTransaction(() ->
+                        new FinancialInsightsData.Input(baseCurrency, accountDao.getAll(),
+                                ReportSelection.resolve(accountDao,groupId,accountId,hierarchy),
+                                bookingDao.getAllBookings(), bookingDao.getAllSplits(),
+                                analysisExtraDao.getForReports(previousFrom <= previousTo ? Math.min(previousFrom, from) : from, to), categoryTypeDao.getAll(),
+                                db.fxRateDao().getAll(), securityDao.getAllSecurities(),
+                                securityDao.getAllTxPoints(), securityDao.getAllPricePoints(),hierarchy));
+                FinancialInsightsData result = FinancialInsightsData.compute(input, now, trendDates, from, to, previousFrom, previousTo);
+                mainHandler.post(() -> callback.onResult(result));
+            } catch (RuntimeException e) {
+                mainHandler.post(() -> onError.onResult(e));
+            }
+        });
+    }
+
+    /** Independent read-only investment snapshot, using the same reporting scope and base currency. */
+    public void loadInvestmentInsights(long groupId, long now, Callback<InvestmentInsightsData> callback,
+                                       Callback<RuntimeException> onError) {
+        loadInvestmentInsights(groupId,0,now,callback,onError);
+    }
+
+    public void loadInvestmentInsights(long groupId,long accountId,long now,Callback<InvestmentInsightsData> callback,
+                                       Callback<RuntimeException> onError) {
+        loadInvestmentInsights(groupId,accountId,now,java.util.Collections.emptyMap(),callback,onError);
+    }
+    public void loadInvestmentInsights(long groupId,long accountId,long now,Map<String,String> sessionExclusions,
+                                       Callback<InvestmentInsightsData> callback,Callback<RuntimeException> onError) {
+        final Map<String,String> temporary=new HashMap<>(sessionExclusions);
+        de.spahr.ausgaben.settings.SettingsStore settings =
+                new de.spahr.ausgaben.settings.SettingsStore(appContext);
+        final String currency = settings.getReportingCurrency();
+        executor.execute(() -> {
+            try {
+                final de.spahr.ausgaben.reporting.AccountHierarchy hierarchy=settings.getReportHierarchy();
+                final Map<String,String> exclusions=new HashMap<>(settings.getReportXirrExclusions());
+                exclusions.putAll(temporary);
+                InvestmentInsightsData.Input input = db.runInTransaction(() -> {
+                        List<Account> accounts=accountDao.getAllOrdered();
+                        Map<Long,Integer> classes=de.spahr.ausgaben.reporting.AssetClassification.forAccounts(
+                                accounts,hierarchy,id->settings.getReportAssetClass(id,-1));
+                        return new InvestmentInsightsData.Input(currency, accounts,
+                                ReportSelection.resolveInvestment(accountDao,groupId,accountId,hierarchy,classes),
+                                securityDao.getAllSecurities(), securityDao.getAllReportTransactions(),
+                                securityDao.getAllPricePoints(), securityDao.getAllReportOverrides(),
+                                bookingDao.getAllBookings(), db.fxRateDao().getAll(),hierarchy,classes,settings.isKmySource(),settings.getReportCorporateActions(),exclusions);
+                });
+                InvestmentInsightsData result = InvestmentInsightsData.compute(input, now);
+                mainHandler.post(() -> callback.onResult(result));
+            } catch (RuntimeException e) {
+                mainHandler.post(() -> onError.onResult(e));
+            }
+        });
+    }
+
+    public void loadReportSelections(Callback<List<ReportSelection>> callback,Callback<RuntimeException> onError){
+        loadReportSelections(false,callback,onError);
+    }
+    public void loadReportSelections(boolean investmentOnly,Callback<List<ReportSelection>> callback,Callback<RuntimeException> onError){
+        executor.execute(()->{
+            try{
+                de.spahr.ausgaben.settings.SettingsStore settings=new de.spahr.ausgaben.settings.SettingsStore(appContext);
+                final de.spahr.ausgaben.reporting.AccountHierarchy hierarchy=settings.getReportHierarchy();
+                List<ReportSelection> result=db.runInTransaction(()->{
+                    Map<Long,Integer> classes=investmentOnly?
+                            de.spahr.ausgaben.reporting.AssetClassification.forAccounts(accountDao.getAllOrdered(),
+                                    hierarchy,id->settings.getReportAssetClass(id,-1)):java.util.Collections.emptyMap();
+                    return ReportSelection.options(accountDao,accountGroupDao,hierarchy,investmentOnly,classes);
+                });
+                mainHandler.post(()->callback.onResult(result));
+            }catch(RuntimeException e){mainHandler.post(()->onError.onResult(e));}
+        });
+    }
+
     // ---- Mehrsprachigkeit ----
 
     /** Setzt das Währungskennzeichen eines Kontos (legt es bei Bedarf an). Leere Währung wird ignoriert. */

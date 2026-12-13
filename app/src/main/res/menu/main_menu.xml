@@ -51,6 +51,11 @@
         app:showAsAction="never">
         <menu>
             <item
+                android:id="@+id/action_financial_insights"
+                android:icon="@drawable/ic_chart"
+                android:title="@string/insights_title" />
+
+            <item
                 android:id="@+id/action_analysis"
                 android:icon="@drawable/ic_chart"
                 android:title="@string/action_analysis" />

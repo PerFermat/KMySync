@@ -46,6 +46,10 @@ public class KmyImporter {
         this.ctx = de.spahr.ausgaben.i18n.LocaleManager.localizedContext(context);
     }
 
+    public de.spahr.ausgaben.reporting.AccountHierarchy reportHierarchy() {
+        return doc.reportHierarchy();
+    }
+
     public List<String> accountNames() {
         return doc.accountNames();
     }
@@ -147,6 +151,7 @@ public class KmyImporter {
             return data;
         }
 
+        Map<SecurityTx,String> stockIds=new java.util.IdentityHashMap<>();
         try {
             XmlPullParser parser = Xml.newPullParser();
             parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false);
@@ -185,6 +190,9 @@ public class KmyImporter {
                         if (tx != null) {
                             toBaseCurrency(tx, splits, commodity, base);
                             data.transactions.add(tx);
+                            for(String[] split:splits)if(stockAccounts.containsKey(split[0])){
+                                stockIds.put(tx,split[0]);break;
+                            }
                         }
                         splits = null;
                         seen++;
@@ -198,7 +206,31 @@ public class KmyImporter {
         } catch (XmlPullParserException e) {
             throw new IOException(ctx.getString(de.spahr.ausgaben.R.string.err_kmy_read), e);
         }
+        // Keep the stored share field additive so all existing balance, history, and
+        // SQL SUM(shares) consumers see the correct quantity, without schema changes.
+        normalizeSplitQuantities(data.transactions,stockIds);
         return data;
+    }
+
+    static void normalizeSplitQuantities(List<SecurityTx> transactions,Map<SecurityTx,String> stockIds) throws IOException {
+        List<SecurityTx> chronological=new ArrayList<>(transactions);
+        chronological.sort(java.util.Comparator.comparingLong(t->t.date));
+        Map<String,Double> balances=new HashMap<>();
+        for(SecurityTx tx:chronological){
+            String stock=stockIds.get(tx);
+            if(stock==null)throw new IOException("Missing stock identity in depot movement");
+            double before=balances.getOrDefault(stock,0d);
+            if("split".equals(tx.action)){
+                double factor=tx.shares;
+                if(!Double.isFinite(factor)||factor<=0||tx.amountCents!=0||tx.netCents!=0||
+                        tx.feeCents!=0||!tx.moneyAccount.isEmpty())
+                    throw new IOException("Invalid non-cash share split: "+tx.securityName);
+                double after=before*factor;
+                if(!Double.isFinite(after))throw new IOException("Invalid share split quantity: "+tx.securityName);
+                tx.shares=after-before;
+            }
+            balances.put(stock,before+tx.shares);
+        }
     }
 
     /** Kurse aus den Transaktionen, siehe {@link #collectRates}. */
@@ -309,7 +341,12 @@ public class KmyImporter {
             fillOrigin(tx, splits);
             return tx;
         }
-        boolean moved = "add".equals(action) || "remove".equals(action);
+        // AddShares is generic. Only an explicit bonus description on a standalone
+        // zero-value stock split is classified automatically; transfers remain distinct.
+        if("add".equals(action)&&shares>0&&splits.size()==1&&valueToCents(stock[1])==0&&
+                de.spahr.ausgaben.db.CorporateActionPolicy.explicitBonusNote(memoOf(stock)))
+            action="bonus";
+        boolean moved = "add".equals(action) || "remove".equals(action) || "bonus".equals(action);
         // Ein-/Ausbuchungen tragen in KMyMoney keinen Geldwert – dort gibt es folglich auch keine Gebühr.
         long amountCents = moved ? 0 : Math.abs(valueToCents(stock[1]));
         long feeCents = moved ? 0 : fees(splits);
@@ -414,10 +451,12 @@ public class KmyImporter {
     private static String normalizeAction(String a, double shares) {
         String x = a == null ? "" : a.trim().toLowerCase(Locale.US);
         switch (x) {
-            case "dividend":
             case "add":
             case "remove":
+                return shares<0?"remove":"add";
+            case "dividend":
             case "reinvest":
+            case "split":
                 return x;
             case "buy":
             case "sell":
@@ -586,6 +625,7 @@ public class KmyImporter {
             String entrydate = null;
             String txMemo = "";
             String txCommodity = "";
+            String sourceTxId = "";
             List<String[]> splits = null;
             int seen = 0;
             while (event != XmlPullParser.END_DOCUMENT) {
@@ -598,6 +638,7 @@ public class KmyImporter {
                         entrydate = parser.getAttributeValue(null, "entrydate");
                         txMemo = orEmpty(parser.getAttributeValue(null, "memo"));
                         txCommodity = orEmpty(parser.getAttributeValue(null, "commodity")).trim();
+                        sourceTxId = orEmpty(parser.getAttributeValue(null, "id"));
                         splits = new ArrayList<>();
                     } else if (inLedger && "SPLIT".equals(tag) && splits != null) {
                         splits.add(newSplit(parser));
@@ -611,7 +652,7 @@ public class KmyImporter {
                     } else if (inLedger && "TRANSACTION".equals(tag)) {
                         for (java.util.Map.Entry<String, String> e : ids.entrySet()) {
                             Booking b = toBooking(e.getValue(), e.getKey(), postdate, entrydate, txMemo,
-                                    txCommodity, splits);
+                                    txCommodity, splits, sourceTxId);
                             if (b != null) {
                                 out.get(e.getKey()).add(b);
                             }
@@ -649,6 +690,7 @@ public class KmyImporter {
             String entrydate = null;
             String txMemo = "";
             String txCommodity = "";
+            String sourceTxId = "";
             List<String[]> splits = null; // je Split: {account, value, payeeId, memo, shares, tagIds}
             while (event != XmlPullParser.END_DOCUMENT) {
                 if (event == XmlPullParser.START_TAG) {
@@ -660,6 +702,7 @@ public class KmyImporter {
                         entrydate = parser.getAttributeValue(null, "entrydate");
                         txMemo = orEmpty(parser.getAttributeValue(null, "memo"));
                         txCommodity = orEmpty(parser.getAttributeValue(null, "commodity")).trim();
+                        sourceTxId = orEmpty(parser.getAttributeValue(null, "id"));
                         splits = new ArrayList<>();
                     } else if (inLedger && "SPLIT".equals(tag) && splits != null) {
                         splits.add(newSplit(parser));
@@ -672,7 +715,7 @@ public class KmyImporter {
                         break; // Hauptbuch vollständig gelesen; <SCHEDULES> (geplante Buchungen) ignorieren
                     } else if (inLedger && "TRANSACTION".equals(tag)) {
                         Booking b = toBooking(accountId, accountName, postdate, entrydate, txMemo,
-                                txCommodity, splits);
+                                txCommodity, splits, sourceTxId);
                         if (b != null) {
                             out.add(b);
                         }
@@ -703,6 +746,50 @@ public class KmyImporter {
             return valueToCents(split[4]);
         }
         return valueToCents(split[1]);
+    }
+
+    /**
+     * Determine one stable reporting owner for a domestic mixed transaction.
+     * Prefer a net ledger movement opposite to the net category split; then the
+     * largest absolute movement, then source ID. The amount is never used as a
+     * substitute for the actual ledger balance.
+     */
+    private String mixedFlowOwner(List<String[]> splits, String commodity, boolean ledgerImport) {
+        if (commodity == null || commodity.isEmpty()) return null;
+        Map<String,Long> ledger = new java.util.TreeMap<>();
+        long categoryNet = 0;
+        java.util.Set<String> ledgerIds = new java.util.HashSet<>();
+        for (String[] s : splits) {
+            int type = doc.accountTypeOf(s[0]);
+            if (type == 7 || type == 15 || type == 16 || type == 0) return null;
+            boolean compatible = commodity.equalsIgnoreCase(doc.accountCurrencyOf(s[0]));
+            if (!ledgerImport && !compatible) return null;
+            // Transaction values share a common currency; shares are native ledger units.
+            long amount = valueToCents(s[1]);
+            if (type == 12 || type == 13) categoryNet = Math.addExact(categoryNet, amount);
+            else {
+                ledgerIds.add(s[0]);
+                if (compatible) ledger.merge(s[0], amount, Math::addExact);
+            }
+        }
+        if (ledgerIds.size() < 2) return null;
+        // Empty owner means that the ledger amounts can be imported, but no ledger account
+        // uses the transaction currency in which these category values are denominated.
+        if (ledger.isEmpty()) return "";
+        String owner = null;
+        long largest = -1;
+        boolean preferred = false;
+        for (Map.Entry<String,Long> e : ledger.entrySet()) {
+            long value = e.getValue();
+            boolean opposite = categoryNet != 0 && value != 0 && Long.signum(value) != Long.signum(categoryNet);
+            long magnitude = Math.abs(value);
+            if (owner == null || (opposite && !preferred) || (opposite == preferred && magnitude > largest)) {
+                owner = e.getKey();
+                largest = magnitude;
+                preferred = opposite;
+            }
+        }
+        return owner;
     }
 
     /**
@@ -742,21 +829,25 @@ public class KmyImporter {
 
     private Booking toBooking(String accountId, String accountName, String postdate, String entrydate,
                               String txMemo, String commodity, List<String[]> splits) {
+        return toBooking(accountId, accountName, postdate, entrydate, txMemo, commodity, splits, null);
+    }
+
+    private Booking toBooking(String accountId, String accountName, String postdate, String entrydate,
+                              String txMemo, String commodity, List<String[]> splits, String sourceTxId) {
         if (splits == null) {
             return null;
         }
         String[] own = null;
+        long signedCents = 0L;
         for (String[] s : splits) {
             if (accountId.equals(s[0])) {
-                own = s;
-                break;
+                if (own == null) own = s;
+                signedCents = Math.addExact(signedCents, amountOf(s, commodity));
             }
         }
         if (own == null) {
             return null; // Buchung betrifft dieses Konto nicht
         }
-
-        long signedCents = amountOf(own, commodity);
         Booking b = new Booking();
         b.amountCents = Math.abs(signedCents);
         b.isIncome = signedCents > 0;
@@ -772,7 +863,7 @@ public class KmyImporter {
         List<String[]> categorySplits = new ArrayList<>();
         List<String[]> nonCatCounters = new ArrayList<>();
         for (String[] s : splits) {
-            if (s == own) {
+            if (accountId.equals(s[0])) {
                 continue;
             }
             int type = doc.accountTypeOf(s[0]);
@@ -816,6 +907,46 @@ public class KmyImporter {
                         Math.abs(catValue), catValue < 0, b.createdAt));
             }
             return b;
+        }
+
+        // Multi-account transfers are not income or expense. Keep the actual signed net ledger amount.
+        if (categorySplits.isEmpty() && nonCatCounters.size() != 1) {
+            b.isTransfer = true;
+            b.category = "";
+            b.transferAccount = "";
+            b.payee = resolveImportPayee(own, null, splits);
+            return b;
+        }
+
+        // Mixed asset/liability and category splits: attribute transaction-currency category
+        // values once to a compatible ledger account. Track missing owners without altering balances.
+        // Security transactions retain their existing specialized handling.
+        if (!categorySplits.isEmpty() && !nonCatCounters.isEmpty()) {
+            String owner = mixedFlowOwner(splits, commodity, sourceTxId != null);
+            if (owner != null) {
+                b.isTransfer = true;
+                b.category = "";
+                b.transferAccount = nonCatCounters.size() == 1
+                        ? orEmpty(doc.accountNameById(nonCatCounters.get(0)[0])).trim() : "";
+                b.payee = resolveImportPayee(own, categorySplits.get(0), splits);
+                if (sourceTxId != null) {
+                    b.kmyTxId = (accountId.equals(owner) && !sourceTxId.isEmpty()
+                            ? Booking.MIXED_FLOW_OWNER_PREFIX : Booking.MIXED_FLOW_PEER_PREFIX) + sourceTxId;
+                }
+                if (accountId.equals(owner)) {
+                    for (String[] cs : categorySplits) {
+                        long value = valueToCents(cs[1]);
+                        if (value == 0) continue;
+                        if (b.analysisExtras == null) b.analysisExtras = new ArrayList<>();
+                        // Preserve the source category type even when its sign is reversed.
+                        boolean income = doc.accountTypeOf(cs[0]) == 12;
+                        long categoryAmount = income ? Math.negateExact(value) : value;
+                        b.analysisExtras.add(new AnalysisExtra(accountName, orEmpty(doc.categoryPath(cs[0])),
+                                categoryAmount, income, b.createdAt));
+                    }
+                }
+                return b;
+            }
         }
 
         // Umbuchung zwischen zwei Konten: genau ein Nicht-Kategorie-Gegenkonto, keine Kategorien.
@@ -868,7 +999,7 @@ public class KmyImporter {
         // Einzelbuchung: Kategorie/Empfänger aus dem ersten Gegen-Split (bisheriges Verhalten).
         String[] counter = null;
         for (String[] s : splits) {
-            if (s != own) {
+            if (!accountId.equals(s[0])) {
                 counter = s;
                 break;
             }

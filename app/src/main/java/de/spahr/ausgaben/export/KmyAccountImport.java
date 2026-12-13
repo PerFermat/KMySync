@@ -91,6 +91,7 @@ public final class KmyAccountImport {
                              List<String> knownAccounts, final String account,
                              final List<String> depots, final boolean schedules, final Ui ui) {
         final Context app = context.getApplicationContext();
+        final String hierarchySource=settings.reportHierarchySource();
         new Thread(() -> {
             try {
                 String path = settings.getKmyPath();
@@ -98,7 +99,7 @@ public final class KmyAccountImport {
                         app.getString(R.string.kmy_result_background), null).downloadBytes(folderOf(path), fileOf(path),
                         ui.phase(app.getString(R.string.import_stage_download),
                                 ImportPhase.DOWNLOAD_FROM, ImportPhase.DOWNLOAD_TO));
-                importRaw(app, repository, raw, knownAccounts, account, depots, schedules, ui);
+                importRaw(app, repository, raw, knownAccounts, account, depots, schedules, ui,settings,hierarchySource);
             } catch (Exception e) {
                 ui.failed(e);
             }
@@ -114,9 +115,11 @@ public final class KmyAccountImport {
                                       List<String> knownAccounts, final List<String> depots,
                                       final boolean schedules, final Ui ui) {
         final Context app = context.getApplicationContext();
+        final SettingsStore settings=new SettingsStore(app);
+        final String hierarchySource=settings.reportHierarchySource();
         new Thread(() -> {
             try {
-                importRaw(app, repository, raw, knownAccounts, null, depots, schedules, ui);
+                importRaw(app, repository, raw, knownAccounts, null, depots, schedules, ui,settings,hierarchySource);
             } catch (Exception e) {
                 ui.failed(e);
             }
@@ -126,7 +129,7 @@ public final class KmyAccountImport {
     /** Alles hinter dem Laden: Datei aufbereiten, Konten, Depots und Planungen einlesen. */
     private static void importRaw(Context app, Repository repository, byte[] raw,
                                   List<String> knownAccounts, String account, List<String> depots,
-                                  boolean schedules, Ui ui) throws Exception {
+                                  boolean schedules, Ui ui, SettingsStore settings,String hierarchySource) throws Exception {
         KmyImporter importer = new KmyImporter(
                 new KmyDocument(raw, app,
                         ui.phase(app.getString(R.string.import_stage_reading),
@@ -134,6 +137,15 @@ public final class KmyAccountImport {
                 app);
         // Die Stichwortliste der Datei: nur was dort steht, ist in der App wählbar.
         repository.replaceTags(importer.tagNames());
+        final Ui completion=new Ui(){
+            @Override public ProgressListener phase(String label,int from,int to){return ui.phase(label,from,to);}
+            @Override public void failed(Exception e){ui.failed(e);}
+            @Override public void noMatchingAccount(){ui.noMatchingAccount();}
+            @Override public void finished(){
+                settings.saveReportHierarchy(importer.reportHierarchy(),hierarchySource);
+                ui.finished();
+            }
+        };
         List<String> available = importer.accountNames();
         List<String> targets = new ArrayList<>();
         if (account == null) {
@@ -141,6 +153,27 @@ public final class KmyAccountImport {
             for (String acc : knownAccounts) {
                 if (containsIgnoreCase(available, acc)) {
                     targets.add(acc);
+                }
+            }
+            // Only genuinely new source IDs below an already imported account are eligible.
+            // An absent or different source baseline cannot establish that an account is new.
+            if (hierarchySource.equals(settings.reportHierarchySource())) {
+                de.spahr.ausgaben.reporting.AccountHierarchy previous = settings.getReportHierarchy();
+                de.spahr.ausgaben.reporting.AccountHierarchy current = importer.reportHierarchy();
+                if (!previous.idsByLabel.isEmpty()) {
+                    java.util.Set<String> oldIds = new java.util.HashSet<>(previous.idsByLabel.values());
+                    for (String candidate : available) {
+                        String id = current.id(candidate);
+                        if (id == null || oldIds.contains(id) || containsIgnoreCase(targets, candidate)) continue;
+                        for (String parent : knownAccounts) {
+                            String oldParent = previous.id(parent);
+                            if (oldParent != null && oldParent.equals(current.id(parent))
+                                    && current.isDescendant(candidate, parent)) {
+                                targets.add(candidate);
+                                break;
+                            }
+                        }
+                    }
                 }
             }
         } else if (containsIgnoreCase(available, account)) {
@@ -163,7 +196,7 @@ public final class KmyAccountImport {
                 depotTargets, schedules);
         if (targets.isEmpty()) {
             // Nur Depots und/oder Planungen – die Buchungsphase entfällt.
-            afterAccounts(app, repository, importer, budget, depotTargets, schedules, ui);
+            afterAccounts(app, repository, importer, budget, depotTargets, schedules, completion);
             return;
         }
         // Ein Lesedurchlauf für ALLE Konten (vorher: einer je Konto über die ganze Datei).
@@ -196,7 +229,7 @@ public final class KmyAccountImport {
                 ui.phase(app.getString(R.string.import_running_banner),
                         budget.from(BOOKINGS_WRITE), budget.to(BOOKINGS_WRITE)),
                 res -> afterAccounts(app, repository, importer, budget, depotTargets,
-                        schedules, ui));
+                        schedules, completion));
     }
 
     /**

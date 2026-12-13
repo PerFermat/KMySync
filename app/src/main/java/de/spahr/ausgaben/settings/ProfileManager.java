@@ -429,6 +429,7 @@ public class ProfileManager {
         removePrefixed(app.getSharedPreferences("ausgaben_settings", Context.MODE_PRIVATE), prefix);
         removePrefixed(app.getSharedPreferences(PlacesStore.PREFS, Context.MODE_PRIVATE), prefix);
         removePrefixed(app.getSharedPreferences(StatementTemplates.PREFS, Context.MODE_PRIVATE), prefix);
+        removePrefixed(app.getSharedPreferences("ausgaben_fd", Context.MODE_PRIVATE), prefix);
     }
 
     private static void removePrefixed(SharedPreferences prefs, String prefix) {
@@ -465,10 +466,13 @@ public class ProfileManager {
         // Standardkonto und Kontengruppe verweisen auf Zeilen der Quelldatenbank – im neuen (noch
         // leeren) Zielprofil ohne Gültigkeit und irreführend, solange dort kein gleichnamiges Konto
         // existiert.
-        settingsPrefs.edit()
+        SharedPreferences.Editor copied = settingsPrefs.edit()
                 .remove(toPrefix + "default_account")
-                .remove(toPrefix + "account_group")
-                .apply();
+                .remove(toPrefix + "account_group");
+        // Reporting classifications are keyed by the original database's account row IDs.
+        for (String key : settingsPrefs.getAll().keySet())
+            if (key.startsWith(toPrefix + "report_asset_class_")) copied.remove(key);
+        copied.apply();
         copyPrefixed(SettingsStore.secretPrefs(app), fromPrefix, toPrefix);
         copyPrefixed(app.getSharedPreferences(PlacesStore.PREFS, Context.MODE_PRIVATE), fromPrefix, toPrefix);
         copyPrefixed(app.getSharedPreferences(StatementTemplates.PREFS, Context.MODE_PRIVATE), fromPrefix, toPrefix);

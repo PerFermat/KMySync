@@ -586,7 +586,7 @@ public class DepotChartActivity extends LocalizedActivity {
     }
 
     private String money(long cents) {
-        return MoneyFormat.display(cents, Currencies.getDefault());
+        return MoneyFormat.display(cents, de.spahr.ausgaben.reporting.ReportCurrency.label(new de.spahr.ausgaben.settings.SettingsStore(this).getReportingCurrency()));
     }
 
 }

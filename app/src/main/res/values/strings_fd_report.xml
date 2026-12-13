@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="fd_bank_summary">Bank-wise</string>
+    <string name="fd_maturity_schedule">Maturity</string>
+    <string name="fd_register">Register</string>
+    <string name="fd_outstanding_summary">Outstanding deposits</string>
+    <string name="fd_total_principal">Total principal</string>
+    <string name="fd_count">%1$d deposits</string>
+    <string name="fd_due_90">Maturing in 90 days (principal)</string>
+    <string name="fd_overdue_principal">Overdue principal</string>
+    <string name="fd_month_subtotal">Monthly subtotal</string>
+    <string name="fd_grand_total">Grand total</string>
+    <string name="fd_missing_maturity">* Maturity value not entered for %1$d deposit(s). Only known amounts are included.</string>
+    <string name="fd_report_basis">Unsettled deposits only; totals use the amounts recorded in the FD register. Currencies are not combined. Tap a bank to view individual deposits.</string>
+    <string name="fd_period">Maturity period</string>
+    <string name="fd_next_30">Next 30 days</string>
+    <string name="fd_next_90">Next 90 days</string>
+    <string name="fd_next_180">Next 180 days</string>
+    <string name="fd_next_365">Next 365 days</string>
+    <string name="fd_custom_period">Custom date range</string>
+    <string name="fd_change_dates">Change dates</string>
+    <string name="fd_period_from">From</string>
+    <string name="fd_period_to">To</string>
+    <string name="fd_invalid_period">End date must not precede start date.</string>
+    <string name="fd_no_outstanding">No unsettled deposits in this selection.</string>
+    <string name="fd_no_period_deposits">No deposits mature within this period.</string>
+    <string name="fd_report_overflow">The total is outside the supported amount range.</string>
+    <string name="fd_bank_short">Bank</string>
+    <string name="fd_maturity_value">Maturity value</string>
+</resources>

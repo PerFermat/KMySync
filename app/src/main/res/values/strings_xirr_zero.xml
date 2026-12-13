@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="xirr_zero_assumption">%1$d unvalued share additions/removals use the recorded zero cash flow. This can be correct for a bonus or restructuring. External transfers or opening holdings need an economic valuation; review the marked movements if applicable.</string>
+    <string name="xirr_zero_as_recorded">Zero as recorded</string>
+    <string name="xirr_require_transfer_value">External transfer / opening holding — require valuation</string>
+</resources>

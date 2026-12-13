@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="report_noncash_title">Reporting classification</string>
+    <string name="report_noncash_original">Use imported treatment</string>
+    <string name="report_noncash_classified">Non-cash corporate action</string>
+    <string name="report_noncash_quantity">Quantity movement: %1$s</string>
+    <string name="report_noncash_hint">Tap a marked zero-cash movement to review or reset its reporting classification.</string>
+    <string name="report_noncash_warning">Use non-cash classification only for a confirmed quantity adjustment, such as bonus shares or a split already recorded as a quantity change. Do not use it for transfers, opening balances or cash purchases. This changes return calculation only; original transactions and quantities are unchanged. Restructurings across different securities may require additional cost allocation.</string>
+</resources>

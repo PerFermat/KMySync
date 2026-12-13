@@ -342,7 +342,7 @@ public class SecurityHistoryActivity extends LocalizedActivity {
      */
     private String unitPrice(double value) {
         String s = MoneyFormat.decimal(value, 2, 4);
-        String currency = Currencies.getDefault();
+        String currency = de.spahr.ausgaben.reporting.ReportCurrency.label(new de.spahr.ausgaben.settings.SettingsStore(this).getReportingCurrency());
         if (!MoneyFormat.isCurrencyShown() || currency == null || currency.trim().isEmpty()) {
             return s;
         }
@@ -447,7 +447,7 @@ public class SecurityHistoryActivity extends LocalizedActivity {
     }
 
     private String money(long cents) {
-        return de.spahr.ausgaben.settings.MoneyFormat.display(cents, Currencies.getDefault());
+        return de.spahr.ausgaben.settings.MoneyFormat.display(cents, de.spahr.ausgaben.reporting.ReportCurrency.label(new de.spahr.ausgaben.settings.SettingsStore(this).getReportingCurrency()));
     }
 
     /** Stückzahl im eingestellten Zahlenformat (siehe {@code MoneyFormat.SHARE_DECIMALS}). */

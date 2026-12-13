@@ -1146,4 +1146,13 @@
     <string name="kmy_accounts_reopened">Reopened in KMyMoney: %1$s</string>
     <string name="account_closed_suffix">%1$s (closed)</string>
     <string name="receipt_folder_default">Receipts</string>
+    <!-- Category-first income and expense presentation -->
+    <string name="report_flow_all_categories">All categories</string>
+    <string name="report_flow_selected_category">Selected category</string>
+    <string name="report_flow_category_breakdown">Category breakdown</string>
+    <string name="report_flow_overall_below">↓ Overall financial summary below</string>
+    <string name="report_flow_overall_summary">Overall financial summary</string>
+    <string name="report_flow_overall_scope">All categories · Independent of selection</string>
+    <string name="report_flow_overall_comparison">Overall period comparison</string>
+    <string name="report_flow_percentage_change">Change: %1$s%%</string>
 </resources>
