@@ -187,10 +187,37 @@ public class KmyMischbuchungTest {
     }
 
     @Test
-    public void regel_besitzerIstDerGroessteAnteil_beiGleichstandDieKleinereId() {
-        String[] ids = {"A2", "A1", "C"};
-        int[] types = {3, 1, 13};
-        assertEquals(1, KmyMischbuchung.besitzer(ids, types, new long[]{-5, -385, 390}));
-        assertEquals(1, KmyMischbuchung.besitzer(ids, types, new long[]{-50, -50, 100}));
+    public void regel_besitzerIstDasErsteKontoDerDatei() {
+        // Kategorien dazwischen zählen nicht; das erste Konto gewinnt, auch mit dem kleineren Betrag.
+        assertEquals(1, KmyMischbuchung.besitzer(new int[]{13, 3, 10}, new long[]{-50, -450, 500}));
+        // Ein Konto ohne Betrag ist keine Konto-Seite.
+        assertEquals(2, KmyMischbuchung.besitzer(new int[]{1, 13, 3}, new long[]{0, 10, -10}));
+        assertEquals(-1, KmyMischbuchung.besitzer(new int[]{13, 12}, new long[]{10, -10}));
+    }
+
+    /**
+     * Die Testbuchung aus der Praxis: im Kontoblatt Bargeld erfasst, Umbuchung auf ein Konto mit
+     * größerem Betrag. Die Kategorie bleibt bei Bargeld, das Gegenkonto sieht nur die Umbuchung.
+     */
+    @Test
+    public void erfasstImBargeld_kategorieBleibtBeimBargeld() throws Exception {
+        KmyImporter imp = new KmyImporter(doc(), ctx);
+        Booking bar = am(imp.bookingsForAccount("Bargeld"), "2026-01-08");
+        assertTrue(bar.mixedSplit);
+        assertFalse(bar.isTransfer);
+        assertFalse(bar.isIncome);
+        assertEquals(45000, bar.amountCents);
+        assertEquals(1, bar.parts.size());
+        assertEquals("Strom", bar.parts.get(0).category);
+        assertEquals(-5000, bar.parts.get(0).amountCents); // Erstattung auf der Ausgabekategorie
+        assertEquals(Boolean.FALSE, bar.parts.get(0).categoryIsIncome);
+
+        Booking umlauf = am(imp.bookingsForAccount("Umlaufvermögen"), "2026-01-08");
+        assertTrue(umlauf.mixedSplit);
+        assertTrue(umlauf.isTransfer);
+        assertTrue(umlauf.isIncome);
+        assertEquals(50000, umlauf.amountCents);
+        assertEquals("Bargeld", umlauf.transferAccount);
+        assertNull(umlauf.parts);
     }
 }

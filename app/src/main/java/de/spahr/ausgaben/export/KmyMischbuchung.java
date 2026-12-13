@@ -56,28 +56,24 @@ public final class KmyMischbuchung {
     }
 
     /**
-     * Index des Splits, dem die Kategorien zugeschlagen werden: die Konto-Seite mit dem betragsmäßig
-     * größten Wert, bei Gleichstand die mit der kleineren Konto-id. Für jedes beteiligte Konto ergibt
-     * das dasselbe – darauf kommt es an, sonst zählte eine Kategorie doppelt oder gar nicht.
+     * Index des Splits, dem die Kategorien zugeschlagen werden: die <b>erste</b> Konto-Seite in der
+     * Reihenfolge der Datei. KMyMoney schreibt den Split des Kontoblatts, in dem die Buchung erfasst
+     * wurde, zuerst – also das Konto, bei dem der Nutzer die Kategorien auch erwartet („Bargeld:
+     * Büroartikel 50 und Umbuchung 500 auf Umlaufvermögen"). Nach dem größten Betrag zu gehen, landeten
+     * sie dort beim Gegenkonto, das womöglich gar nicht in die App eingelesen wird. Für jedes beteiligte
+     * Konto ergibt die Regel dasselbe – darauf kommt es an, sonst zählte eine Kategorie doppelt oder gar
+     * nicht.
      *
+     * @param types die Kontotypen aller Splits, in der Reihenfolge der Datei
+     * @param cents die Beträge derselben Splits
      * @return {@code -1}, wenn es keine Konto-Seite gibt
      */
-    public static int besitzer(String[] accountIds, int[] types, long[] cents) {
-        int best = -1;
+    public static int besitzer(int[] types, long[] cents) {
         for (int i = 0; i < types.length; i++) {
-            if (!istKontoSeite(types[i], cents[i])) {
-                continue;
-            }
-            if (best < 0) {
-                best = i;
-                continue;
-            }
-            long a = Math.abs(cents[i]);
-            long b = Math.abs(cents[best]);
-            if (a > b || (a == b && accountIds[i].compareTo(accountIds[best]) < 0)) {
-                best = i;
+            if (istKontoSeite(types[i], cents[i])) {
+                return i;
             }
         }
-        return best;
+        return -1;
     }
 }

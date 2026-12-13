@@ -818,15 +818,14 @@ public class KmyImporter {
             return b;
         }
 
-        // Mischbuchung (Issue #22): Kategorien und Umbuchung in einer Transaktion. Die Kategorien gehören
-        // genau einem Konto (dem Besitzer); jedes andere sieht eine reine Umbuchung zu ihm.
-        String[] ids = new String[splits.size()];
+        // Mischbuchung (Issue #22): Kategorien und Umbuchung in einer Transaktion. Die Kategorien hängen
+        // an der Buchung genau eines Kontos (des Besitzers: das erste Konto der Datei, also das Kontoblatt,
+        // in dem die Buchung erfasst wurde); jedes andere sieht eine reine Umbuchung zu ihm.
         int[] types = new int[splits.size()];
         long[] values = new long[splits.size()];
         int ownIndex = -1;
         for (int i = 0; i < splits.size(); i++) {
             String[] s = splits.get(i);
-            ids[i] = s[0];
             types[i] = doc.accountTypeOf(s[0]);
             values[i] = valueToCents(s[1]); // Transaktionswährung: auf jeder Seite vergleichbar
             if (s == own) {
@@ -835,7 +834,7 @@ public class KmyImporter {
         }
         if (KmyMischbuchung.gemischt(types, values)) {
             b.mixedSplit = true;
-            int owner = KmyMischbuchung.besitzer(ids, types, values);
+            int owner = KmyMischbuchung.besitzer(types, values);
             if (owner >= 0 && owner != ownIndex) {
                 String[] ownerSplit = splits.get(owner);
                 b.isTransfer = true;
