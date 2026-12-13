@@ -37,6 +37,7 @@ import de.spahr.ausgaben.db.PayeeCorrection;
 import de.spahr.ausgaben.db.Repository;
 import de.spahr.ausgaben.location.LocationTagger;
 import de.spahr.ausgaben.receipt.NoteReceipt;
+import de.spahr.ausgaben.settings.AccentColor;
 import de.spahr.ausgaben.settings.PlacesStore;
 import de.spahr.ausgaben.settings.SettingsStore;
 import de.spahr.ausgaben.settings.DateFormats;
@@ -2055,8 +2056,12 @@ public class BookingEditActivity extends LocalizedActivity implements HostedDial
         MaterialButton primary = csvLocked ? btnSaveNew : btnUpdate;
         MaterialButton secondary = csvLocked ? btnUpdate : btnSaveNew;
 
-        primary.setBackgroundTintList(accentList);
-        primary.setTextColor(getColor(R.color.white));
+        // Füllung NICHT mit button_accent: Das ist eine Textfarbe und im Dunkelmodus Weiß – unter der
+        // weißen Schrift war „Buchung ändern" dann unlesbar (Issue #16). Gefüllt wird mit der
+        // Akzentfarbe des Profils, die Schrift nimmt deren Kontrastfarbe (wie die Bestätigungstasten).
+        int fill = AccentColor.current(this);
+        primary.setBackgroundTintList(android.content.res.ColorStateList.valueOf(fill));
+        primary.setTextColor(AccentColor.contrastColor(fill));
         primary.setStrokeWidth(0);
 
         secondary.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
