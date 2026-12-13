@@ -61,6 +61,8 @@ final class MonthRange {
             toMillis = monthEnd(baseMonth + t);
             updateFields();
         });
+        DateSeparatorKeeper.attach(fromField);
+        DateSeparatorKeeper.attach(toField);
         fromField.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) {
                 commitField(fromField, true);
