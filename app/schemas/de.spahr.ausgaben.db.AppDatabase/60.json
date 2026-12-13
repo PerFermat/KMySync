@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 60,
-    "identityHash": "ad7684735390cd4fc4a1ecede0d0b187",
+    "identityHash": "445e7e9796471dadc5fee1bfd56b870a",
     "entities": [
       {
         "tableName": "booking",
@@ -1679,7 +1679,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ad7684735390cd4fc4a1ecede0d0b187')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '445e7e9796471dadc5fee1bfd56b870a')"
     ]
   }
 }
