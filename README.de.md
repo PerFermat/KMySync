@@ -135,10 +135,11 @@ Analyse-, Absturz- oder Werbe-Bibliothek.
 `location`, `security`, `settings`, `backup`, `i18n`, `notify`, `widget`, `wear` und `ui`.
 
 **Datenhaltung.** [Room](https://developer.android.com/training/data-storage/room) über SQLite,
-Datenbankfassung 52 mit lückenloser Migrationskette – ein Update behält den Bestand, ein
+Datenbankfassung 59 mit lückenloser Migrationskette – ein Update behält den Bestand, ein
 Neuinstallieren ist nie nötig. Das Schema liegt unter `app/schemas/` im Quelltext, und ein Test spielt
 die gesamte Kette gegen Rooms eigene Prüfung durch. Beträge liegen durchgehend als `long` in Cent, nie
-als Fließkommazahl.
+als Fließkommazahl, jeweils in der Währung ihres Kontos; Summen über mehrere Konten rechnen
+Fremdwährungskonten zum Kurs des Buchungstags um.
 
 **Hintergrundarbeit.** Datenbankzugriffe laufen über den Executor von `Repository`; Netz-, Datei- und
 Importarbeit bewusst daneben in eigenen Fäden, damit ein hängender Server nicht jede Abfrage der App
@@ -159,7 +160,7 @@ bricht die Übertragung ab, bleibt die `.kmy` unverändert lesbar.
 **Prüfbarkeit.** Alles, was rechnet oder entscheidet, steckt in reinen Klassen **ohne Android** –
 `PayeeAmounts`, `PayeeCategories`, `AccountScope`, `BudgetMath`, `RadiusFilter`, `EditStatus`,
 `NoteReceipt` und andere. Sie sind mit JUnit 4 ohne Emulator und ohne Mocks prüfbar; derzeit laufen
-**844 Unit-Tests**, darunter Prüfungen gegen echte `.kmy`-Dateien (dafür Robolectric, das im APK nicht
+**1.947 Unit-Tests**, darunter Prüfungen gegen echte `.kmy`-Dateien (dafür Robolectric, das im APK nicht
 landet).
 
 **Belege.** Fotos und PDFs liegen app-privat und werden im Hintergrund nach `Belege/<Jahr>/` neben der
