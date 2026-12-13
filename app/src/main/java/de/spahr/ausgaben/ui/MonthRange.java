@@ -97,11 +97,27 @@ final class MonthRange {
         syncing = false;
     }
 
+    /**
+     * Holt ein getipptes Datum nach, das noch im Feld mit Fokus steht: übernommen wird sonst erst beim
+     * Fokusverlust, und den gibt es nicht, wenn man direkt auf „Übernehmen" tippt (wie Issue #17 beim
+     * Betrag).
+     */
+    private void commitPending() {
+        if (fromField.hasFocus()) {
+            commitField(fromField, true);
+        }
+        if (toField.hasFocus()) {
+            commitField(toField, false);
+        }
+    }
+
     long getFromMillis() {
+        commitPending();
         return fromMillis;
     }
 
     long getToMillis() {
+        commitPending();
         return toMillis;
     }
 

@@ -103,17 +103,34 @@ final class AmountRange {
         syncing = false;
     }
 
+    /**
+     * Übernimmt einen getippten Betrag, der noch im Feld steht. Bisher galt er erst beim Fokusverlust –
+     * tippt man danach direkt auf „Übernehmen", behält das Feld aber den Fokus, und der Filter lief mit
+     * dem alten Reglerwert (Issue #17). Deshalb wird vor jedem Auslesen nachgeholt.
+     */
+    private void commitPending() {
+        if (fromField.hasFocus()) {
+            commitField(fromField, true);
+        }
+        if (toField.hasFocus()) {
+            commitField(toField, false);
+        }
+    }
+
     /** Untere Grenze in Cent (vorzeichenbehaftet). */
     long getFromCents() {
+        commitPending();
         return fromCents;
     }
 
     long getToCents() {
+        commitPending();
         return toCents;
     }
 
     /** Nichts eingeschränkt: beide Daumen unberührt am Anschlag und kein Betrag getippt. */
     boolean isFullRange() {
+        commitPending();
         return !touched
                 || (fromCents <= Quantile.valueAt(sorted, 0) && toCents >= Quantile.valueAt(sorted, 100));
     }
