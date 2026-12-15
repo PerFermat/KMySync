@@ -670,28 +670,24 @@ public class OnboardingActivity extends LocalizedActivity implements SmbWizardCo
         final int accountCount = accountList.size();
         final boolean[] checked = new boolean[labels.size()];
         String[] items = labels.toArray(new String[0]);
-        new AppDialog(this)
-                .setTitle(R.string.kmy_choose_account)
-                .setMultiChoiceItems(items, checked, (d, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton(R.string.kmy_import_selected, (d, w) -> {
-                    List<String> accountTargets = new ArrayList<>();
-                    List<String> depotTargets = new ArrayList<>();
-                    for (int i = 0; i < checked.length; i++) {
-                        if (!checked[i]) {
-                            continue;
-                        }
-                        if (i < accountCount) {
-                            accountTargets.add(accountList.get(i));
-                        } else {
-                            depotTargets.add(depotList.get(i - accountCount));
-                        }
-                    }
-                    if (accountTargets.isEmpty() && depotTargets.isEmpty()) {
-                        return;
-                    }
-                    startBatchImport(importer, accountTargets, depotTargets);
-                })
-                .show();
+        ImportAuswahl.zeige(this, items, checked, (d, w) -> {
+            List<String> accountTargets = new ArrayList<>();
+            List<String> depotTargets = new ArrayList<>();
+            for (int i = 0; i < checked.length; i++) {
+                if (!checked[i]) {
+                    continue;
+                }
+                if (i < accountCount) {
+                    accountTargets.add(accountList.get(i));
+                } else {
+                    depotTargets.add(depotList.get(i - accountCount));
+                }
+            }
+            if (accountTargets.isEmpty() && depotTargets.isEmpty()) {
+                return;
+            }
+            startBatchImport(importer, accountTargets, depotTargets);
+        });
     }
 
     private void startBatchImport(KmyImporter importer, List<String> accountTargets,

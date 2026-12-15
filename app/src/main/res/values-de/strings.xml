@@ -654,6 +654,8 @@
     <string name="kmy_no_files">Keine .kmy-Datei im Ordner gefunden</string>
     <string name="kmy_choose_account">Konten auswählen</string>
     <string name="kmy_import_selected">Importieren</string>
+    <string name="kmy_select_all">Alle</string>
+    <string name="kmy_select_none">Keine</string>
     <string name="kmy_no_new_accounts">Alle Konten sind bereits importiert</string>
     <string name="kmy_choose_depot">%1$s (Depot)</string>
     <string name="depot_import_done">Depot „%1$s" importiert</string>

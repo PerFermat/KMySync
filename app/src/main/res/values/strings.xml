@@ -679,6 +679,8 @@
     <string name="kmy_no_files">No .kmy file found in the folder</string>
     <string name="kmy_choose_account">Choose accounts</string>
     <string name="kmy_import_selected">Import</string>
+    <string name="kmy_select_all">All</string>
+    <string name="kmy_select_none">None</string>
     <string name="kmy_no_new_accounts">All accounts are already imported</string>
     <string name="kmy_choose_depot">%1$s (portfolio)</string>
     <string name="depot_import_done">Portfolio “%1$s” imported</string>

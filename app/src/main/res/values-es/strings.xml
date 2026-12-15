@@ -648,6 +648,8 @@
     <string name="kmy_no_files">No se encontró archivo .kmy en la carpeta</string>
     <string name="kmy_choose_account">Elegir cuentas</string>
     <string name="kmy_import_selected">Importar</string>
+    <string name="kmy_select_all">Todas</string>
+    <string name="kmy_select_none">Ninguna</string>
     <string name="kmy_no_new_accounts">Todas las cuentas ya están importadas</string>
     <string name="kmy_choose_depot">%1$s (cartera)</string>
     <string name="depot_import_done">Cartera \"%1$s\" importada</string>
