@@ -564,6 +564,8 @@
     <string name="number_format_en_group">1,234.56 (coma de miles, punto decimal)</string>
     <string name="number_format_plain_comma">1234,56 (sin miles, coma)</string>
     <string name="number_format_plain_dot">1234.56 (sin miles, punto)</string>
+    <string name="date_format_hint">Formato de fecha</string>
+    <string name="date_format_auto">Automático (según el idioma)</string>
     <string name="server_type_hint">Tipo de servidor</string>
     <string name="server_type_nextcloud">Nextcloud</string>
     <string name="server_type_webdav">WebDAV (genérico)</string>

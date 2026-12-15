@@ -25,7 +25,6 @@ import com.google.android.material.slider.RangeSlider;
 import com.google.android.material.textfield.MaterialAutoCompleteTextView;
 import com.google.android.material.textfield.TextInputEditText;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
@@ -394,10 +393,8 @@ public class ScheduledActivity extends LocalizedActivity {
         }
         Collections.sort(items, Comparator.comparingLong(o -> o.dueMs));
 
-        Locale locale = getResources().getConfiguration().getLocales().get(0);
-        DateFormat df = DateFormat.getDateInstance(DateFormat.SHORT, locale);
         for (Occurrence o : items) {
-            container.addView(buildRow(o, df));
+            container.addView(buildRow(o));
         }
     }
 
@@ -444,7 +441,7 @@ public class ScheduledActivity extends LocalizedActivity {
 
     // ---- Zeile ----
 
-    private View buildRow(Occurrence o, DateFormat df) {
+    private View buildRow(Occurrence o) {
         ScheduledTransaction st = o.st;
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -468,7 +465,7 @@ public class ScheduledActivity extends LocalizedActivity {
 
         // Datumsspalte.
         TextView date = new TextView(this);
-        date.setText(df.format(new java.util.Date(o.dueMs)));
+        date.setText(de.spahr.ausgaben.settings.DateFormats.date(o.dueMs));
         date.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams dateLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);

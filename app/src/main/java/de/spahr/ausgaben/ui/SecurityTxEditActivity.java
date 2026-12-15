@@ -1352,9 +1352,8 @@ public class SecurityTxEditActivity extends LocalizedActivity implements HostedD
                 return;
             }
             currentScheduleMatch = matches.get(0);
-            String date = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT,
-                    getResources().getConfiguration().getLocales().get(0))
-                    .format(new java.util.Date(currentScheduleMatch.schedule.nextDueMs));
+            String date = de.spahr.ausgaben.settings.DateFormats.date(
+                    currentScheduleMatch.schedule.nextDueMs);
             cbScheduleMatch.setText(getString(R.string.schedule_match_confirm,
                     currentScheduleMatch.schedule.name, date, MoneyFormat.shares(currentScheduleMatch.newShares)));
             cbScheduleMatch.setChecked(true);

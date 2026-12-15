@@ -153,6 +153,9 @@ public class ProfileSettingsActivity extends LocalizedActivity implements SmbWiz
     private static final String[] NUMBER_FORMAT_VALUES = {
             SettingsStore.NUMBER_FORMAT_DE_GROUP, SettingsStore.NUMBER_FORMAT_EN_GROUP,
             SettingsStore.NUMBER_FORMAT_PLAIN_COMMA, SettingsStore.NUMBER_FORMAT_PLAIN_DOT};
+    private MaterialAutoCompleteTextView editDateFormat;
+    /** Aktuell gewähltes Datumsformat (SettingsStore.DATE_FORMAT_AUTO oder ein festes Muster). */
+    private String selectedDateFormat = SettingsStore.DATE_FORMAT_AUTO;
     private com.google.android.material.materialswitch.MaterialSwitch switchShowCurrency;
     private com.google.android.material.materialswitch.MaterialSwitch switchDividendGross;
     private TextInputEditText editDividendTaxRate;
@@ -260,6 +263,8 @@ public class ProfileSettingsActivity extends LocalizedActivity implements SmbWiz
         editCurrency.setText(settings.getCurrency());
         editNumberFormat = findViewById(R.id.editNumberFormat);
         setupNumberFormat();
+        editDateFormat = findViewById(R.id.editDateFormat);
+        setupDateFormat();
 
         switchShowCurrency = findViewById(R.id.switchShowCurrency);
         switchShowCurrency.setChecked(settings.isCurrencyShown());
@@ -716,6 +721,7 @@ public class ProfileSettingsActivity extends LocalizedActivity implements SmbWiz
         repository.ensureAccount(defaultAccount);
         settings.setCurrency(Ui.trimmedText(editCurrency));
         settings.setNumberFormat(selectedNumberFormat);
+        settings.setDateFormat(selectedDateFormat);
         settings.setCurrencyShown(switchShowCurrency.isChecked());
         settings.setDividendGross(switchDividendGross.isChecked());
         // Der Steuersatz kommt im eingestellten Zahlenformat herein (Komma oder Punkt). Ein unlesbarer
@@ -768,6 +774,35 @@ public class ProfileSettingsActivity extends LocalizedActivity implements SmbWiz
         }
         editNumberFormat.setOnItemClickListener((parent, view, position, id) ->
                 selectedNumberFormat = NUMBER_FORMAT_VALUES[position]);
+    }
+
+    /**
+     * Dropdown fürs Datumsformat (Issue #20): „Automatisch" und die festen Muster aus
+     * {@link SettingsStore#DATE_FORMATS_FIXED}. Die festen stehen als Beispiel da, am 31. Dezember –
+     * ein Tag über 12, damit man Tag und Monat nicht verwechseln kann.
+     */
+    private void setupDateFormat() {
+        selectedDateFormat = settings.getDateFormat();
+        final List<String> values = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        values.add(SettingsStore.DATE_FORMAT_AUTO);
+        labels.add(getString(R.string.date_format_auto));
+        for (String muster : SettingsStore.DATE_FORMATS_FIXED) {
+            values.add(muster);
+            labels.add(dateFormatExample(muster));
+        }
+        PickerAdapters.plain(editDateFormat, labels);
+        editDateFormat.setText(labels.get(Math.max(0, values.indexOf(selectedDateFormat))), false);
+        editDateFormat.setOnItemClickListener((parent, view, position, id) ->
+                selectedDateFormat = values.get(position));
+    }
+
+    /** Der 31.12. des laufenden Jahres im Muster {@code muster}, etwa „12/31/2026". */
+    static String dateFormatExample(String muster) {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.set(java.util.Calendar.MONTH, java.util.Calendar.DECEMBER);
+        c.set(java.util.Calendar.DAY_OF_MONTH, 31);
+        return new SimpleDateFormat(muster, java.util.Locale.ROOT).format(c.getTime());
     }
 
     // ---- Orte (Bargeld-Bestände) ----

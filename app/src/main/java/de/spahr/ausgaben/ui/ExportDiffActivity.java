@@ -14,9 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.appbar.MaterialToolbar;
 
-import java.text.DateFormat;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 import de.spahr.ausgaben.R;
@@ -45,7 +43,6 @@ public class ExportDiffActivity extends LocalizedActivity {
     private static final int MAX_ZELLE = 80;
 
     private ExportDiffStore store;
-    private DateFormat datum;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -55,8 +52,6 @@ public class ExportDiffActivity extends LocalizedActivity {
         toolbar.setNavigationOnClickListener(v -> finish());
         store = new ExportDiffStore(ExportDiffStore.ordnerFuer(getFilesDir(),
                 new ProfileManager(this).getActiveProfileId()));
-        datum = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT,
-                getResources().getConfiguration().getLocales().get(0));
 
         String name = getIntent().getStringExtra(EXTRA_NAME);
         if (name == null) {
@@ -95,7 +90,7 @@ public class ExportDiffActivity extends LocalizedActivity {
             public void onBindViewHolder(@NonNull RecyclerView.ViewHolder h, int position) {
                 final ExportDiffStore.Eintrag e = eintraege.get(position);
                 ((TextView) h.itemView.findViewById(R.id.diffWhen))
-                        .setText(datum.format(new Date(e.kopf.zeit)));
+                        .setText(de.spahr.ausgaben.settings.DateFormats.dateTime(e.kopf.zeit));
                 String text = summary(e.kopf);
                 if (e.kopf.defekt) {
                     text = text + "\n" + defektText(e.kopf, e.name);
@@ -144,7 +139,7 @@ public class ExportDiffActivity extends LocalizedActivity {
             note.setText(R.string.kmy_changes_empty);
             return;
         }
-        toolbar.setTitle(datum.format(new Date(d.zeit)));
+        toolbar.setTitle(de.spahr.ausgaben.settings.DateFormats.dateTime(d.zeit));
         // Die Kurzfassung steht unter der Leiste, nicht als ihr Untertitel: bei großer Schrift passt
         // eine zweite Zeile dort nicht hinein und wird unten abgeschnitten.
         List<String> hinweise = new ArrayList<>();

@@ -32,7 +32,14 @@ import de.spahr.ausgaben.i18n.LocaleManager;
  * </ul>
  *
  * <p>Ein Wächter in {@code DateFormatsTest} meldet, wenn im {@code ui}-Paket ein neues festes
- * Tagesmuster auftaucht.</p>
+ * Tagesmuster auftaucht – oder ein {@code DateFormat.getDateInstance}, das an dieser Klasse vorbei
+ * das Systemformat nimmt.</p>
+ *
+ * <h2>Eigenes Format je Profil</h2>
+ *
+ * <p>Seit Issue #20 kann man das Muster in den Profil-Einstellungen fest wählen. Anlass: Wer die App
+ * auf Englisch nutzt, aber ein Gerät in einer anderen Sprache hat, fiel in die Tabelle unten und
+ * bekam das amerikanische {@code MM/dd/yyyy} – ohne Ausweg. „Automatisch" bleibt die Vorgabe.</p>
  */
 public final class DateFormats {
 
@@ -48,9 +55,13 @@ public final class DateFormats {
     private DateFormats() {
     }
 
-    /** Lädt das Muster zur eingestellten Sprache (synchron, nur SharedPreferences). */
+    /**
+     * Lädt das Muster zur eingestellten Sprache bzw. das im Profil fest gewählte (synchron, nur
+     * SharedPreferences).
+     */
     public static void refresh(Context context) {
-        apply(new SettingsStore(context.getApplicationContext()).getLanguage());
+        SettingsStore s = new SettingsStore(context.getApplicationContext());
+        apply(s.getLanguage(), systemLocale(), s.getDateFormat());
     }
 
     static void apply(String lang) {
@@ -96,7 +107,21 @@ public final class DateFormats {
      * @param device Sprache und Land des Geräts, oder {@code null} im Test
      */
     static void apply(String lang, Locale device) {
+        apply(lang, device, SettingsStore.DATE_FORMAT_AUTO);
+    }
+
+    /**
+     * Wie {@link #apply(String, Locale)}, aber ein fest gewähltes Muster aus
+     * {@link SettingsStore#DATE_FORMATS_FIXED} geht vor. Die Sprache zählt dann nur noch für die
+     * Monatsnamen; im Zahlendatum kommen keine vor.
+     *
+     * @param format Muster des Profils oder {@link SettingsStore#DATE_FORMAT_AUTO}
+     */
+    static void apply(String lang, Locale device, String format) {
         waehle(lang, device);
+        if (format != null && java.util.Arrays.asList(SettingsStore.DATE_FORMATS_FIXED).contains(format)) {
+            pattern = format;
+        }
         // Nach jeder Änderung sind die zwischengespeicherten Formatierer ungültig – siehe cached().
         generation++;
     }

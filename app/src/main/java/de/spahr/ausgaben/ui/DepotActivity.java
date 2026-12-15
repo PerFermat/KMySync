@@ -361,8 +361,6 @@ public class DepotActivity extends LocalizedActivity {
         lastHoldings = holdings;
         container.removeAllViews();
         boolean any = false;
-        java.text.DateFormat df = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT,
-                getResources().getConfiguration().getLocales().get(0));
         for (Repository.DepotHolding h : holdings) {
             boolean closed = Math.abs(h.shares) < de.spahr.ausgaben.util.SecurityAmounts.SHARE_EPSILON;
             boolean visible = closed ? filterShowClosed : filterShowActive;
@@ -371,7 +369,7 @@ public class DepotActivity extends LocalizedActivity {
             }
             any = true;
             String left = h.name + (h.symbol.isEmpty() ? "" : "  ·  " + h.symbol)
-                    + "\n" + shares(h.shares) + " × " + priceWithDate(priceText(h), h.priceDate, df);
+                    + "\n" + shares(h.shares) + " × " + priceWithDate(priceText(h), h.priceDate);
             addRow(left, money(h.valueCents), v -> openHistory(h));
         }
         if (!any) {
@@ -864,8 +862,11 @@ public class DepotActivity extends LocalizedActivity {
      * Kurs mit seinem Datum, etwa „31,50 (06.11.26)“: so sieht man, ob die App einen veralteten Kurs hat
      * (GitHub-Issue #12). Ohne bekanntes Datum nur der Kurs.
      */
-    static String priceWithDate(String price, long priceDate, java.text.DateFormat df) {
-        return priceDate > 0 ? price + " (" + df.format(new java.util.Date(priceDate)) + ")" : price;
+    static String priceWithDate(String price, long priceDate) {
+        // Kurzform mit zweistelligem Jahr – die Zeile ist schmal, und das Jahr ist hier selten fraglich.
+        return priceDate > 0
+                ? price + " (" + de.spahr.ausgaben.settings.DateFormats.shortDate(priceDate) + ")"
+                : price;
     }
 
     /**

@@ -161,9 +161,7 @@ final class ReceiptExportController {
         if (offen == null) {
             return;
         }
-        String wann = java.text.DateFormat.getDateTimeInstance(
-                java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(
-                        new java.util.Date(offen.startedAt));
+        String wann = de.spahr.ausgaben.settings.DateFormats.dateTime(offen.startedAt);
         new AppDialog(maske)
                 .setTitle(R.string.receipt_export_title)
                 .setMessage(s(R.string.receipt_export_resume_ask, offen.name, wann))

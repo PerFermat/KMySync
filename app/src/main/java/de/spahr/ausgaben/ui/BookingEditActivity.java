@@ -1107,8 +1107,7 @@ public class BookingEditActivity extends LocalizedActivity implements HostedDial
 
     /** „Buchung überspringen": keine Buchung, aber die Planung rückt (auch in der .kmy) eine Periode weiter. */
     private void confirmSkipSchedule(de.spahr.ausgaben.db.ScheduledTransaction st, long dueMs) {
-        String date = java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT,
-                getResources().getConfiguration().getLocales().get(0)).format(new java.util.Date(dueMs));
+        String date = de.spahr.ausgaben.settings.DateFormats.date(dueMs);
         new AppDialog(this)
                 .setTitle(R.string.scheduled_skip_booking)
                 .setMessage(getString(R.string.scheduled_skip_confirm, date, st.name))

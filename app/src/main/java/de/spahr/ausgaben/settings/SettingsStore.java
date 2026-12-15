@@ -67,6 +67,7 @@ public class SettingsStore {
     /** Basiswährung der KMyMoney-Datei (ISO, z. B. „EUR"), beim Import gemerkt; leer = unbekannt. */
     private static final String KEY_BASE_CURRENCY = "kmy_base_currency";
     private static final String KEY_NUMBER_FORMAT = "number_format";
+    private static final String KEY_DATE_FORMAT = "date_format";
     private static final String KEY_CSV_SEPARATOR = "csv_separator";
     private static final String KEY_SHOW_CURRENCY = "show_currency";
     private static final String KEY_DIVIDEND_GROSS = "dividend_gross";
@@ -95,6 +96,14 @@ public class SettingsStore {
     public static final String FONT_SIZE_XLARGE = "sehr_gross";
 
     /** Zahlenformat: Tausenderpunkt + Dezimalkomma („1.234,56"). */
+    /** Datumsformat wie bisher: folgt der App-Sprache und, wo es passt, dem Land des Geräts. */
+    public static final String DATE_FORMAT_AUTO = "auto";
+    /**
+     * Die festen Datumsformate zur Wahl (Issue #20). Gespeichert wird das Muster selbst; was nicht in
+     * dieser Liste steht, gilt als {@link #DATE_FORMAT_AUTO}.
+     */
+    public static final String[] DATE_FORMATS_FIXED = {"dd.MM.yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"};
+
     public static final String NUMBER_FORMAT_DE_GROUP = "de_group";
     /** Tausenderkomma + Dezimalpunkt („1,234.56"). */
     public static final String NUMBER_FORMAT_EN_GROUP = "en_group";
@@ -889,6 +898,21 @@ public class SettingsStore {
     public void setNumberFormat(String format) {
         prefs.edit().putString(pk(KEY_NUMBER_FORMAT),
                 format == null ? NUMBER_FORMAT_PLAIN_COMMA : format.trim()).apply();
+    }
+
+    /**
+     * Gewähltes Datumsformat des Profils: eines aus {@link #DATE_FORMATS_FIXED} oder
+     * {@link #DATE_FORMAT_AUTO} (Vorgabe – so bleibt für bestehende Profile alles, wie es war).
+     */
+    public String getDateFormat() {
+        String v = prefs.getString(pk(KEY_DATE_FORMAT), DATE_FORMAT_AUTO);
+        return java.util.Arrays.asList(DATE_FORMATS_FIXED).contains(v) ? v : DATE_FORMAT_AUTO;
+    }
+
+    public void setDateFormat(String format) {
+        prefs.edit().putString(pk(KEY_DATE_FORMAT),
+                java.util.Arrays.asList(DATE_FORMATS_FIXED).contains(format) ? format : DATE_FORMAT_AUTO)
+                .apply();
     }
 
     /** Gewähltes CSV-Spaltentrennzeichen (";" Standard oder ","). Nur im CSV-Modus relevant. */

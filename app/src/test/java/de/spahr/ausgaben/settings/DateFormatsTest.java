@@ -138,6 +138,62 @@ public class DateFormatsTest {
         assertFalse("Rückfall lieferte kein Muster", DateFormats.pattern().isEmpty());
     }
 
+    // ---- Fest gewähltes Format je Profil (Issue #20) ----
+
+    @Test
+    public void festesFormatGehtVorDieSprache() {
+        DateFormats.apply("en", null, "dd/MM/yyyy");
+        assertEquals("03/02/2026", DateFormats.date(derDritteFebruar()));
+        DateFormats.apply("de", null, "MM/dd/yyyy");
+        assertEquals("02/03/2026", DateFormats.date(derDritteFebruar()));
+        DateFormats.apply("es", null, "yyyy-MM-dd");
+        assertEquals("2026-02-03", DateFormats.date(derDritteFebruar()));
+        assertEquals("26-02-03", DateFormats.shortDate(derDritteFebruar()));
+        DateFormats.apply("en", null, "dd.MM.yyyy");
+        assertEquals("03.02.2026 12:00", DateFormats.dateTime(derDritteFebruar()));
+    }
+
+    @Test
+    public void festesFormatGehtAuchVorDasGeraeteland() {
+        DateFormats.apply("en", Locale.US, "dd/MM/yyyy");
+        assertEquals("03/02/2026", DateFormats.date(derDritteFebruar()));
+    }
+
+    @Test
+    public void automatischUndUnbekanntesBleibenBeiDerSprache() {
+        DateFormats.apply("en", null, SettingsStore.DATE_FORMAT_AUTO);
+        assertEquals("02/03/2026", DateFormats.date(derDritteFebruar()));
+        DateFormats.apply("de", null, "d-M-y");   // nicht in der Liste
+        assertEquals("03.02.2026", DateFormats.date(derDritteFebruar()));
+        DateFormats.apply("de", null, null);
+        assertEquals("03.02.2026", DateFormats.date(derDritteFebruar()));
+    }
+
+    @Test
+    public void eingabeLiestDasGewaehlteFormat() throws Exception {
+        for (String muster : SettingsStore.DATE_FORMATS_FIXED) {
+            DateFormats.apply("en", null, muster);
+            String text = DateFormats.date(derDritteFebruar());
+            Calendar c = Calendar.getInstance();
+            c.setTime(DateFormats.parse(text));
+            assertEquals(muster, 3, c.get(Calendar.DAY_OF_MONTH));
+            assertEquals(muster, Calendar.FEBRUARY, c.get(Calendar.MONTH));
+        }
+    }
+
+    @Test
+    public void einstellungWirdJeProfilGespeichertUndGeprueft() {
+        android.content.Context ctx = androidx.test.core.app.ApplicationProvider.getApplicationContext();
+        SettingsStore s = new SettingsStore(ctx);
+        assertEquals(SettingsStore.DATE_FORMAT_AUTO, s.getDateFormat());
+        s.setDateFormat("yyyy-MM-dd");
+        assertEquals("yyyy-MM-dd", s.getDateFormat());
+        DateFormats.refresh(ctx);
+        assertEquals("yyyy-MM-dd", DateFormats.pattern());
+        s.setDateFormat("Unsinn");
+        assertEquals(SettingsStore.DATE_FORMAT_AUTO, s.getDateFormat());
+    }
+
     /**
      * Wächter gegen den Rückfall ins Alte.
      *
@@ -187,6 +243,14 @@ public class DateFormatsTest {
                 java.util.regex.Matcher m = java.util.regex.Pattern
                         .compile("SimpleDateFormat\\(\\s*\"([^\"]*)\"")
                         .matcher(code);
+                // Das Systemformat an DateFormats vorbei: folgt weder der Sprache der App noch dem im
+                // Profil gewählten Format (Issue #20 fand vier solche Stellen und zwei mit Uhrzeit).
+                java.util.regex.Matcher sys = java.util.regex.Pattern
+                        .compile("DateFormat\\s*\\.\\s*get(Date|DateTime)Instance\\s*\\(")
+                        .matcher(code);
+                while (sys.find()) {
+                    treffer.add(f.getFileName() + ": " + sys.group());
+                }
                 while (m.find()) {
                     String muster = m.group(1);
                     if (muster.contains("dd")

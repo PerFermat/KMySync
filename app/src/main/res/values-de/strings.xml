@@ -565,6 +565,8 @@
     <string name="number_format_en_group">1,234.56 (Tausenderkomma, Punkt)</string>
     <string name="number_format_plain_comma">1234,56 (ohne Tausender, Komma)</string>
     <string name="number_format_plain_dot">1234.56 (ohne Tausender, Punkt)</string>
+    <string name="date_format_hint">Datumsformat</string>
+    <string name="date_format_auto">Automatisch (nach Sprache)</string>
     <string name="server_type_hint">Server-Typ</string>
     <string name="server_type_nextcloud">Nextcloud</string>
     <string name="server_type_webdav">WebDAV (generisch)</string>

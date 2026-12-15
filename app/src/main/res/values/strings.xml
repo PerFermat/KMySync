@@ -590,6 +590,8 @@
     <string name="number_format_en_group">1,234.56 (grouping comma, point)</string>
     <string name="number_format_plain_comma">1234,56 (no grouping, comma)</string>
     <string name="number_format_plain_dot">1234.56 (no grouping, point)</string>
+    <string name="date_format_hint">Date format</string>
+    <string name="date_format_auto">Automatic (follows the language)</string>
     <string name="server_type_hint">Server type</string>
     <string name="server_type_nextcloud">Nextcloud</string>
     <string name="server_type_webdav">WebDAV (generic)</string>
