@@ -149,7 +149,7 @@
     <string name="profile_copy_from">Von anderem Profil übernehmen</string>
     <string name="profile_copy_title">Profil wählen</string>
     <string name="profile_section">Profil</string>
-    <string name="settings_profile_change">Profil ändern</string>
+    <string name="settings_profile_change">Profil bearbeiten</string>
     <string name="settings_profile_new">Neues Profil anlegen</string>
 
     <!-- Geplante Buchungen -->
@@ -462,7 +462,7 @@
     <string name="backup_profile_db">Dieses Profil sichern</string>
     <string name="restore_profile_db">Profilsicherung einspielen</string>
     <string name="restore_full_backup">Komplettsicherung wiederherstellen (alle Profile)</string>
-    <string name="restore_wrong_scope_use_profile">Diese Sicherung enthält nur ein Profil. Bitte in dessen Profil-Einstellungen einspielen (Menü → Profil ändern).</string>
+    <string name="restore_wrong_scope_use_profile">Diese Sicherung enthält nur ein Profil. Bitte in dessen Profil-Einstellungen einspielen (Menü → Profil bearbeiten).</string>
     <string name="restore_pick_profile_title">Welches Profil aus der Sicherung soll das aktive ersetzen?</string>
     <string name="backup_include_password">Server-Passwort mitsichern</string>
     <string name="backup_password_optional">Sicherungspasswort (leer = ohne)</string>

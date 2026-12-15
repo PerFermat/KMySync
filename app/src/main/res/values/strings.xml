@@ -170,7 +170,7 @@
     <string name="profile_copy_from">Copy from another profile</string>
     <string name="profile_copy_title">Choose profile</string>
     <string name="profile_section">Profile</string>
-    <string name="settings_profile_change">Change profile</string>
+    <string name="settings_profile_change">Edit profile</string>
     <string name="settings_profile_new">Add new profile</string>
 
     <!-- Scheduled transactions -->

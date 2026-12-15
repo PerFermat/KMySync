@@ -156,7 +156,7 @@
     <string name="profile_copy_from">Copiar de otro perfil</string>
     <string name="profile_copy_title">Elegir perfil</string>
     <string name="profile_section">Perfil</string>
-    <string name="settings_profile_change">Cambiar perfil</string>
+    <string name="settings_profile_change">Editar perfil</string>
     <string name="settings_profile_new">Añadir nuevo perfil</string>
 
     <!-- Transacciones programadas -->

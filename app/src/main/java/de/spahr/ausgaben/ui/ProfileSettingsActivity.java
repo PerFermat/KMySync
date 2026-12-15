@@ -47,12 +47,12 @@ import de.spahr.ausgaben.net.RemoteStorage;
 import de.spahr.ausgaben.settings.SettingsStore;
 
 /**
- * „Profil ändern": die volle Einstellungsmöglichkeit für ein <b>bestehendes</b> Profil (Sprache,
+ * „Profil bearbeiten": die volle Einstellungsmöglichkeit für ein <b>bestehendes</b> Profil (Sprache,
  * Sync-Verbindung, Import/Export-Format, Währung/Zahlenformat, Dividenden, Budget, Orte, Alias,
  * Sicherung/Wiederherstellung, Konto löschen/schließen, Profil zurücksetzen/löschen). Eigenständig von
  * {@link OnboardingActivity} (Ersteinrichtung/neues Profil, dort bewusst nur das Nötigste) getrennt,
  * damit eine Änderung an der einen Maske nicht versehentlich die andere mitverändert. Aufrufer:
- * {@code SettingsActivity} („Profil ändern") und der lange Druck auf eine Zeile in
+ * {@code SettingsActivity} („Profil bearbeiten") und der lange Druck auf eine Zeile in
  * {@link ProfileSwitchDialog}.
  */
 public class ProfileSettingsActivity extends LocalizedActivity implements SmbWizardController.Host, HostedDialog.Host {
@@ -885,7 +885,7 @@ public class ProfileSettingsActivity extends LocalizedActivity implements SmbWiz
 
     /**
      * Öffnet diese Maske zum Bearbeiten eines (ggf. noch nicht aktiven) Profils – schaltet bei Bedarf
-     * erst dorthin um. Aufrufer: {@code SettingsActivity} ("Profil ändern") und der lange Druck auf
+     * erst dorthin um. Aufrufer: {@code SettingsActivity} ("Profil bearbeiten") und der lange Druck auf
      * eine Zeile in {@link ProfileSwitchDialog}.
      */
     public static void startForEditing(android.app.Activity activity, String profileId) {
