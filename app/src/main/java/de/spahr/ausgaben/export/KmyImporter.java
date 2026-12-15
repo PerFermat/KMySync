@@ -745,18 +745,23 @@ public class KmyImporter {
         if (splits == null) {
             return null;
         }
+        // Der eigene Split – und alle weiteren Splits auf dasselbe Konto: KMyMoney erlaubt mehrere in
+        // einer Transaktion (Bank −600 und Bank −400). Für den Kontostand zählt ihre Summe; Notiz,
+        // Empfänger und Kurs kommen aus dem ersten.
         String[] own = null;
+        long signedCents = 0;
         for (String[] s : splits) {
             if (accountId.equals(s[0])) {
-                own = s;
-                break;
+                if (own == null) {
+                    own = s;
+                }
+                signedCents += amountOf(s, commodity);
             }
         }
         if (own == null) {
             return null; // Buchung betrifft dieses Konto nicht
         }
 
-        long signedCents = amountOf(own, commodity);
         Booking b = new Booking();
         b.amountCents = Math.abs(signedCents);
         b.isIncome = signedCents > 0;
@@ -772,13 +777,15 @@ public class KmyImporter {
         List<String[]> categorySplits = new ArrayList<>();
         List<String[]> nonCatCounters = new ArrayList<>();
         for (String[] s : splits) {
-            if (s == own) {
-                continue;
+            if (accountId.equals(s[0])) {
+                continue; // eigenes Konto, auch ein weiterer Split darauf
             }
             int type = doc.accountTypeOf(s[0]);
             if (type == 12 || type == 13) {
                 categorySplits.add(s);
-            } else {
+            } else if (type == 15 || amountOf(s, commodity) != 0) {
+                // Ein gewöhnliches Konto ohne Betrag bewegt nichts und ist keine Gegenbuchung;
+                // Wertpapier-Splits bleiben, auch mit 0 (Dividende) – sie haben ihre eigene Regel.
                 nonCatCounters.add(s);
             }
         }
@@ -821,24 +828,28 @@ public class KmyImporter {
         // Mischbuchung (Issue #22): Kategorien und Umbuchung in einer Transaktion. Die Kategorien hängen
         // an der Buchung genau eines Kontos (des Besitzers: das erste Konto der Datei, also das Kontoblatt,
         // in dem die Buchung erfasst wurde); jedes andere sieht eine reine Umbuchung zu ihm.
+        String[] ids = new String[splits.size()];
         int[] types = new int[splits.size()];
         long[] values = new long[splits.size()];
-        int ownIndex = -1;
         for (int i = 0; i < splits.size(); i++) {
             String[] s = splits.get(i);
+            ids[i] = s[0];
             types[i] = doc.accountTypeOf(s[0]);
             values[i] = valueToCents(s[1]); // Transaktionswährung: auf jeder Seite vergleichbar
-            if (s == own) {
-                ownIndex = i;
-            }
         }
-        if (KmyMischbuchung.gemischt(types, values)) {
+        if (KmyMischbuchung.gemischt(ids, types, values)) {
             b.mixedSplit = true;
-            int owner = KmyMischbuchung.besitzer(types, values);
-            if (owner >= 0 && owner != ownIndex) {
-                String[] ownerSplit = splits.get(owner);
+            String owner = KmyMischbuchung.besitzer(ids, types, values);
+            if (owner != null && !owner.equals(accountId)) {
+                String[] ownerSplit = null;
+                for (String[] s : splits) {
+                    if (owner.equals(s[0])) {
+                        ownerSplit = s;
+                        break;
+                    }
+                }
                 b.isTransfer = true;
-                b.transferAccount = orEmpty(doc.accountNameById(ownerSplit[0])).trim();
+                b.transferAccount = orEmpty(doc.accountNameById(owner)).trim();
                 b.category = "";
                 String payeeId = !own[2].isEmpty() ? own[2] : ownerSplit[2];
                 b.payee = payeeId.isEmpty() ? "" : orEmpty(doc.payeeName(payeeId));
@@ -863,6 +874,29 @@ public class KmyImporter {
             b.category = main == null ? "" : main.category;
             b.categoryIsIncome = main == null ? null : main.categoryIsIncome;
             b.payee = resolveImportPayee(own, categorySplits.get(0), splits);
+            return b;
+        }
+
+        // Umbuchung auf mehrere Konten (Bank −100, Bargeld +30, Sparbuch +70): eine Umbuchung, deren
+        // Gegenkonten die App nur als Text zeigen kann. Gesperrt wie eine Mischbuchung – neu gebaut
+        // hätte sie nur noch ein Gegenkonto.
+        if (KmyMischbuchung.mehrkontoUmbuchung(ids, types, values)) {
+            b.mixedSplit = true;
+            b.isTransfer = true;
+            b.category = "";
+            StringBuilder names = new StringBuilder();
+            String payeeId = own[2];
+            for (String[] s : nonCatCounters) {
+                String name = orEmpty(doc.accountNameById(s[0])).trim();
+                if (!name.isEmpty() && names.indexOf(name) < 0) {
+                    names.append(names.length() == 0 ? "" : ", ").append(name);
+                }
+                if (payeeId.isEmpty()) {
+                    payeeId = s[2];
+                }
+            }
+            b.transferAccount = names.toString();
+            b.payee = payeeId.isEmpty() ? "" : orEmpty(doc.payeeName(payeeId));
             return b;
         }
 
@@ -913,10 +947,15 @@ public class KmyImporter {
             return b;
         }
 
-        // Einzelbuchung: Kategorie/Empfänger aus dem ersten Gegen-Split (bisheriges Verhalten).
+        // Einzelbuchung: Kategorie/Empfänger aus dem ersten Gegen-Split. Weitere Splits aufs eigene Konto
+        // und Konten ohne Betrag sind keine Gegenbuchung – sonst stünde ein Kontoname als Kategorie da.
         String[] counter = null;
         for (String[] s : splits) {
-            if (s != own) {
+            if (accountId.equals(s[0])) {
+                continue;
+            }
+            int t = doc.accountTypeOf(s[0]);
+            if (t == 12 || t == 13 || t == 15 || amountOf(s, commodity) != 0) {
                 counter = s;
                 break;
             }

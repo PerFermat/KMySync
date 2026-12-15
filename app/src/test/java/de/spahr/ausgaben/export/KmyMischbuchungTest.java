@@ -174,25 +174,49 @@ public class KmyMischbuchungTest {
     @Test
     public void regel_erkenntNurEchteMischungen() {
         // Konto, Konto, Kategorie → gemischt.
-        assertTrue(KmyMischbuchung.gemischt(new int[]{1, 3, 13}, new long[]{-95, -5, 100}));
+        assertTrue(KmyMischbuchung.gemischt(ids("G", "B", "M"), new int[]{1, 3, 13}, new long[]{-95, -5, 100}));
         // Gewöhnliche Splitbuchung und gewöhnliche Umbuchung nicht.
-        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 13, 13}, new long[]{-30, 20, 10}));
-        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 3}, new long[]{-10, 10}));
+        assertFalse(KmyMischbuchung.gemischt(ids("G", "M", "S"), new int[]{1, 13, 13}, new long[]{-30, 20, 10}));
+        assertFalse(KmyMischbuchung.gemischt(ids("G", "B"), new int[]{1, 3}, new long[]{-10, 10}));
         // Dividende: Wertpapier-Split ohne Betrag zählt nicht als Konto.
-        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 15, 12}, new long[]{50, 0, -50}));
+        assertFalse(KmyMischbuchung.gemischt(ids("G", "W", "E"), new int[]{1, 15, 12}, new long[]{50, 0, -50}));
         // Wertpapierkauf mit Gebühr hat seine eigene Regel.
-        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 15, 13}, new long[]{-1010, 1000, 10}));
+        assertFalse(KmyMischbuchung.gemischt(ids("G", "W", "M"), new int[]{1, 15, 13}, new long[]{-1010, 1000, 10}));
         // Ein Konto-Split ohne Betrag macht noch keine Umbuchung.
-        assertFalse(KmyMischbuchung.gemischt(new int[]{1, 3, 13}, new long[]{-10, 0, 10}));
+        assertFalse(KmyMischbuchung.gemischt(ids("G", "B", "M"), new int[]{1, 3, 13}, new long[]{-10, 0, 10}));
+        // Zwei Splits auf dasselbe Konto sind ein Konto, keine Umbuchung.
+        assertFalse(KmyMischbuchung.gemischt(ids("G", "G", "M"), new int[]{1, 1, 13}, new long[]{-60, -40, 100}));
     }
 
     @Test
     public void regel_besitzerIstDasErsteKontoDerDatei() {
         // Kategorien dazwischen zählen nicht; das erste Konto gewinnt, auch mit dem kleineren Betrag.
-        assertEquals(1, KmyMischbuchung.besitzer(new int[]{13, 3, 10}, new long[]{-50, -450, 500}));
-        // Ein Konto ohne Betrag ist keine Konto-Seite.
-        assertEquals(2, KmyMischbuchung.besitzer(new int[]{1, 13, 3}, new long[]{0, 10, -10}));
-        assertEquals(-1, KmyMischbuchung.besitzer(new int[]{13, 12}, new long[]{10, -10}));
+        assertEquals("B", KmyMischbuchung.besitzer(ids("M", "B", "U"), new int[]{13, 3, 10},
+                new long[]{-50, -450, 500}));
+        // Ein Konto ohne Betrag – oder dessen Splits sich aufheben – bewegt nichts.
+        assertEquals("B", KmyMischbuchung.besitzer(ids("G", "M", "B"), new int[]{1, 13, 3}, new long[]{0, 10, -10}));
+        assertEquals("B", KmyMischbuchung.besitzer(ids("G", "G", "B", "M"), new int[]{1, 1, 3, 13},
+                new long[]{-5, 5, -10, 10}));
+        assertNull(KmyMischbuchung.besitzer(ids("M", "E"), new int[]{13, 12}, new long[]{10, -10}));
+    }
+
+    @Test
+    public void regel_umbuchungAufMehrereKonten() {
+        assertTrue(KmyMischbuchung.mehrkontoUmbuchung(ids("G", "B", "S"), new int[]{1, 3, 1},
+                new long[]{-100, 30, 70}));
+        assertFalse(KmyMischbuchung.mehrkontoUmbuchung(ids("G", "B"), new int[]{1, 3}, new long[]{-100, 100}));
+        // Zwei Splits aufs selbe Konto: weiterhin nur zwei Konten.
+        assertFalse(KmyMischbuchung.mehrkontoUmbuchung(ids("G", "G", "B"), new int[]{1, 1, 3},
+                new long[]{-60, -40, 100}));
+        // Mit Kategorie ist es eine Mischbuchung, keine reine Umbuchung.
+        assertFalse(KmyMischbuchung.mehrkontoUmbuchung(ids("G", "B", "S", "M"), new int[]{1, 3, 1, 13},
+                new long[]{-100, 30, 50, 20}));
+        assertTrue(KmyMischbuchung.geschuetzt(ids("G", "B", "S", "M"), new int[]{1, 3, 1, 13},
+                new long[]{-100, 30, 50, 20}));
+    }
+
+    private static String[] ids(String... ids) {
+        return ids;
     }
 
     /**
@@ -219,5 +243,85 @@ public class KmyMischbuchungTest {
         assertEquals(50000, umlauf.amountCents);
         assertEquals("Bargeld", umlauf.transferAccount);
         assertNull(umlauf.parts);
+    }
+
+    // ---- Fälle aus dem Vergleichstest zu PR #18 ----
+
+    /** Zwei Splits aufs selbe Konto zählen zusammen; die Mischbuchung bleibt beim Girokonto. */
+    @Test
+    public void mehrereSplitsAufsSelbeKonto_inEinerMischbuchung() throws Exception {
+        KmyImporter imp = new KmyImporter(doc(), ctx);
+        Booking giro = am(imp.bookingsForAccount("Girokonto"), "2026-01-09");
+        assertTrue(giro.mixedSplit);
+        assertFalse(giro.isTransfer);
+        assertEquals(100000, giro.amountCents);
+        assertEquals(1, giro.parts.size());
+        assertEquals("Miete", giro.parts.get(0).category);
+        assertEquals(20000, giro.parts.get(0).amountCents);
+        Booking umlauf = am(imp.bookingsForAccount("Umlaufvermögen"), "2026-01-09");
+        assertTrue(umlauf.isTransfer);
+        assertEquals(80000, umlauf.amountCents);
+        assertEquals("Girokonto", umlauf.transferAccount);
+    }
+
+    /** Zwei Splits aufs selbe Konto ohne weiteres Konto: gewöhnliche Ausgabe, nicht gesperrt. */
+    @Test
+    public void mehrereSplitsAufsSelbeKonto_ohneUmbuchung() throws Exception {
+        Booking b = am(new KmyImporter(doc(), ctx).bookingsForAccount("Girokonto"), "2026-01-10");
+        assertFalse(b.mixedSplit);
+        assertFalse(b.isTransfer);
+        assertFalse(b.isIncome);
+        assertEquals(10000, b.amountCents);
+        assertEquals("Miete", b.category);
+    }
+
+    /** Umbuchung auf drei Konten: jede Seite eine gesperrte Umbuchung mit ihrem eigenen Betrag. */
+    @Test
+    public void umbuchungAufDreiKonten() throws Exception {
+        KmyImporter imp = new KmyImporter(doc(), ctx);
+        Booking giro = am(imp.bookingsForAccount("Girokonto"), "2026-01-11");
+        assertTrue(giro.mixedSplit);
+        assertTrue(giro.isTransfer);
+        assertFalse(giro.isIncome);
+        assertEquals(10000, giro.amountCents);
+        assertEquals("Bargeld, Sparbuch", giro.transferAccount);
+        assertEquals("", giro.category);
+        Booking bar = am(imp.bookingsForAccount("Bargeld"), "2026-01-11");
+        assertTrue(bar.mixedSplit);
+        assertTrue(bar.isTransfer);
+        assertTrue(bar.isIncome);
+        assertEquals(3000, bar.amountCents);
+        assertEquals("Girokonto, Sparbuch", bar.transferAccount);
+    }
+
+    /** Ein Konto ohne Betrag ist keine Gegenbuchung: die Kategorie bleibt erhalten. */
+    @Test
+    public void kontoOhneBetrag_verdecktDieKategorieNicht() throws Exception {
+        Booking b = am(new KmyImporter(doc(), ctx).bookingsForAccount("Girokonto"), "2026-01-12");
+        assertFalse(b.mixedSplit);
+        assertFalse(b.isTransfer);
+        assertEquals(10000, b.amountCents);
+        assertEquals("Miete", b.category);
+        assertEquals(Boolean.FALSE, b.categoryIsIncome);
+    }
+
+    /** Die Umbuchung auf drei Konten wird beim Export nicht neu gebaut, nur die Notiz kommt dazu. */
+    @Test
+    public void exportAendertNurDieNotiz_beiUmbuchungAufDreiKonten() throws Exception {
+        KmyDocument d = doc();
+        Booking b = bearbeitet("Girokonto", -10000, "neue Notiz");
+        b.createdAt = KmyDocument.parseKmyDate("2026-01-11");
+        b.origCreatedAt = b.createdAt;
+        b.origPayee = "";
+        b.payee = "";
+        b.isTransfer = true;
+        b.transferAccount = "Bargeld, Sparbuch";
+        KmyExporter.Result r = new KmyExporter(d, ctx).build(Collections.emptyList(),
+                Collections.singletonList(b), new HashMap<>());
+        String t7 = "T000000000000000007";
+        assertEquals(Collections.singletonList(7L), r.writtenIds);
+        assertEquals(splits(blockOf(d.xml(), t7)), splits(blockOf(r.xml, t7)));
+        assertTrue(blockOf(r.xml, t7).contains("memo=\"neue Notiz\""));
+        KmyExportCheck.pruefen(d.xml(), r.xml, KmyDocument.gzip(r.xml), r.aenderungen);
     }
 }

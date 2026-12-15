@@ -146,8 +146,8 @@ public class Booking {
     public String kmyTxId = "";
 
     /**
-     * Teil einer KMyMoney-Transaktion, die Kategorien und eine Umbuchung zwischen Konten vereint (siehe
-     * {@code KmyMischbuchung}). Die App kann so eine Transaktion nicht verlustfrei neu bauen: Betrag,
+     * Teil einer KMyMoney-Transaktion, die Kategorien und eine Umbuchung zwischen Konten vereint oder
+     * Geld auf mehr als zwei Konten verteilt (siehe {@code KmyMischbuchung}). Die App kann so eine Transaktion nicht verlustfrei neu bauen: Betrag,
      * Konten und Kategorien sind gesperrt, nur Notiz und Stichwörter lassen sich ändern; Löschen geht nur
      * in KMyMoney. Wird bei jedem Einlesen neu gesetzt.
      */

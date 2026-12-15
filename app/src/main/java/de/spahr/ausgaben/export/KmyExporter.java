@@ -708,19 +708,22 @@ public class KmyExporter {
     }
 
     /**
-     * Vereint die Transaktion Kategorien und eine Umbuchung zwischen Konten ({@link KmyMischbuchung})?
-     * Die App bildet so eine Transaktion nur zum Teil ab; neu gebaut verlöre sie den Split des anderen
-     * Kontos. Entschieden wird an der Datei selbst, nicht an der Buchung – so ist auch eine Buchung
-     * geschützt, die noch vor dieser Regel eingelesen wurde.
+     * Kann die App diese Transaktion nicht verlustfrei neu bauen ({@link KmyMischbuchung})? Eine
+     * Mischbuchung aus Kategorien und Umbuchung oder eine Umbuchung auf mehrere Konten – neu gebaut
+     * verlöre sie die Splits der übrigen Konten. Entschieden wird an der Datei selbst, nicht an der
+     * Buchung – so ist auch eine Buchung geschützt, die noch vor dieser Regel eingelesen wurde.
      */
     private boolean isMixed(String tx) {
+        List<String> ids = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
         List<Long> cents = new ArrayList<>();
         Matcher sm = SPLIT_TAG.matcher(tx);
         while (sm.find()) {
             Matcher am = ACCOUNT_ATTR.matcher(sm.group());
             Matcher vm = VALUE_ATTR.matcher(sm.group());
-            types.add(am.find() ? doc.accountTypeOf(am.group(1)) : -1);
+            String id = am.find() ? am.group(1) : "";
+            ids.add(id);
+            types.add(id.isEmpty() ? -1 : doc.accountTypeOf(id));
             cents.add(vm.find() ? valueToCents(vm.group(1)) : 0L);
         }
         int[] t = new int[types.size()];
@@ -729,7 +732,7 @@ public class KmyExporter {
             t[i] = types.get(i);
             c[i] = cents.get(i);
         }
-        return KmyMischbuchung.gemischt(t, c);
+        return KmyMischbuchung.geschuetzt(ids.toArray(new String[0]), t, c);
     }
 
     /**
