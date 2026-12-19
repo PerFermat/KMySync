@@ -402,7 +402,11 @@ public class ScheduledChartActivity extends LocalizedActivity {
         XAxis x = chart.getXAxis();
         x.setPosition(XAxis.XAxisPosition.BOTTOM);
         x.setDrawGridLines(false);
-        x.setAvoidFirstLastClipping(true);
+        // Beschriftungen mittig unter ihrem Balken. Mit eingeschaltetem Randschutz schob die
+        // Bibliothek die erste sichtbare um ihre halbe Breite nach rechts – bei Tagesdaten lag sie
+        // dann auf der zweiten. Den Platz für die letzte schafft der Rand rechts (ChartAchseTest).
+        x.setAvoidFirstLastClipping(false);
+        chart.setExtraRightOffset(16f);
         x.setTextColor(chartText);
         x.setTextSize(12f * de.spahr.ausgaben.settings.FontScale.factor());
         chart.getAxisLeft().setTextColor(chartText);
