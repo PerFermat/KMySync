@@ -32,10 +32,11 @@ public final class KmyExportRun {
         void onProgress(String label, int percent);
 
         /**
-         * @param failed  abgebrochen, nichts wurde geschrieben – die Meldung gehört in einen Dialog
-         * @param refresh die Buchungen haben sich geändert, Listen neu laden
+         * @param failed   abgebrochen, nichts wurde geschrieben – die Meldung gehört in einen Dialog
+         * @param hinweise gelungen, aber mit Hinweisen, die man lesen muss – ebenfalls ein Dialog
+         * @param refresh  die Buchungen haben sich geändert, Listen neu laden
          */
-        void onEnd(String message, boolean failed, boolean refresh);
+        void onEnd(String message, boolean failed, boolean hinweise, boolean refresh);
     }
 
     /** Anteile des Bandes: der Export selbst, das Zurücklesen, das Aktualisieren. */
@@ -49,7 +50,8 @@ public final class KmyExportRun {
     private static String label = "";
     private static int percent;
     private static Observer observer;
-    private static Object[] pending;   // {message, failed, refresh} einer noch nicht gezeigten Meldung
+    // {message, failed, hinweise, refresh} einer noch nicht gezeigten Meldung
+    private static Object[] pending;
 
     private KmyExportRun() {
     }
@@ -69,7 +71,7 @@ public final class KmyExportRun {
         } else if (pending != null) {
             Object[] p = pending;
             pending = null;
-            o.onEnd((String) p[0], (Boolean) p[1], (Boolean) p[2]);
+            o.onEnd((String) p[0], (Boolean) p[1], (Boolean) p[2], (Boolean) p[3]);
         }
     }
 
@@ -112,7 +114,7 @@ public final class KmyExportRun {
             final KmyExportCoordinator.Outcome o = new KmyExportCoordinator(app, repository, settings)
                     .exportNow((stage, p) -> melde(stage, p));
             if (!o.written) {
-                ende(o.message, o.failed, false);
+                ende(o.message, o.failed, o.hinweise, false);
                 return;
             }
             melde(r.getString(R.string.kmy_progress_readback), BIS_GESCHRIEBEN);
@@ -136,7 +138,7 @@ public final class KmyExportRun {
                 // Geschrieben ist geschrieben; dass sich nicht nachsehen ließ, ändert daran nichts.
                 o.nachziehen.run();
                 ende(o.message + "\n" + r.getString(R.string.kmy_result_readback_failed, grund(e)),
-                        false, true);
+                        false, o.hinweise, true);
                 return;
             }
 
@@ -178,18 +180,20 @@ public final class KmyExportRun {
 
                         @Override
                         public void noMatchingAccount() {
-                            ende(meldung, false, true);
+                            ende(meldung, false, o.hinweise, true);
                         }
 
                         @Override
                         public void failed(Exception e) {
                             ende(meldung + "\n"
-                                    + r.getString(R.string.kmy_result_refresh_failed, grund(e)), false, true);
+                                    + r.getString(R.string.kmy_result_refresh_failed, grund(e)), false,
+                                    o.hinweise, true);
                         }
 
                         @Override
                         public void finished() {
-                            ende(meldung + "\n" + r.getString(R.string.kmy_result_refreshed), false, true);
+                            ende(meldung + "\n" + r.getString(R.string.kmy_result_refreshed), false, o.hinweise,
+                                    true);
                         }
                     });
         } catch (RuntimeException | Error e) {
@@ -277,6 +281,12 @@ public final class KmyExportRun {
 
     /** Der Lauf ist zu Ende, gleich wie: Sperre lösen, Meldung zustellen. Aus jedem Thread erlaubt. */
     private static void ende(final String message, final boolean failed, final boolean refresh) {
+        ende(message, failed, false, refresh);
+    }
+
+    /** Wie oben, mit der Angabe, ob eine gelungene Meldung Hinweise trägt, die man lesen muss. */
+    private static void ende(final String message, final boolean failed, final boolean hinweise,
+                             final boolean refresh) {
         ExportLock.end();
         MAIN.post(() -> {
             if (!running) {
@@ -284,9 +294,9 @@ public final class KmyExportRun {
             }
             running = false;
             if (observer != null) {
-                observer.onEnd(message, failed, refresh);
+                observer.onEnd(message, failed, hinweise, refresh);
             } else {
-                pending = new Object[]{message, failed, refresh};
+                pending = new Object[]{message, failed, hinweise, refresh};
             }
         });
     }

@@ -64,6 +64,11 @@ public class KmyExportCoordinator {
         public final String message;
         /** Abgebrochen: nichts wurde geschrieben. */
         public final boolean failed;
+        /**
+         * Die Meldung trägt Hinweise, die man lesen muss ({@link #hinweise}) – sie gehört in einen
+         * Dialog, nicht in einen Toast, der nach zwei Zeilen abschneidet.
+         */
+        public boolean hinweise;
         /** Die Datei auf dem Server ist neu geschrieben. */
         public final boolean written;
         /** Der entpackte Stand vor dem Export; nur nach einem Schreiben. */
@@ -253,9 +258,11 @@ public class KmyExportCoordinator {
                     && kontoRes.writtenNames.isEmpty()) {
                 // Was schon so in der Datei steht, ist erledigt.
                 settings.clearPendingAccountStatus(erledigt(kontoVormerkung, kontoRes.resolvedNames));
-                return Outcome.done(r.getString(de.spahr.ausgaben.R.string.kmy_none_matched)
+                Outcome nichts = Outcome.done(r.getString(de.spahr.ausgaben.R.string.kmy_none_matched)
                         + "\n" + skippedText(r, res) + notFoundText(r, res)
                         + reconciledText(r, res), false);
+                nichts.hinweise = hinweise(res);
+                return nichts;
             }
 
             // Die neue Fassung einmal ganz durchlesen und gegen die alte halten, bevor irgendetwas
@@ -337,6 +344,7 @@ public class KmyExportCoordinator {
             Outcome ok = Outcome.done(buildMessage(r, res, secRes.writtenIds.size(),
                     delRes.resolvedIds.size(), schedRes.writtenIds.size(), file, backup)
                     + kontoText(r, kontoRes, kontoVormerkung), true);
+            ok.hinweise = hinweise(res);
             final KmyExporter.Result geschrieben = res;
             ok.nachziehen = () -> {
                 commitLocally(geschrieben, secRes, securityTx, delRes, schedRes, advances);
@@ -529,6 +537,15 @@ public class KmyExportCoordinator {
      * scheiterten (Mischbuchung, Konto ohne Betrag). Die Buchungen bleiben lokal, wie sie sind; erst ein
      * Import bringt beide Seiten wieder in Einklang.
      */
+    /**
+     * Steht in der Meldung etwas, das man lesen muss? Übersprungene Buchungen, nicht gefundene, in
+     * KMyMoney abgeglichene und Löschungen, die an einer gesperrten Transaktion scheiterten.
+     */
+    static boolean hinweise(KmyExporter.Result res) {
+        return !res.skipped.isEmpty() || !res.notFound.isEmpty() || !res.reconciledSkipped.isEmpty()
+                || !res.lockedSkipped.isEmpty();
+    }
+
     private static String reconciledText(Context r, KmyExporter.Result res) {
         return liste(r, res.reconciledSkipped, de.spahr.ausgaben.R.string.kmy_reconciled_skipped)
                 + liste(r, res.lockedSkipped, de.spahr.ausgaben.R.string.kmy_locked_delete_skipped);

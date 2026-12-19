@@ -252,4 +252,65 @@ public class ReconciledLockTest {
         assertEquals(1, alle.size());
         assertTrue(alle.get(0).reconciled);
     }
+
+    /**
+     * Die Geisterzeile aus der Zeit vor der Sperre (Bargeld 0 neben Girokonto −100 und Miete +100) trug
+     * „Girokonto" als Empfänger, neu eingelesen hat sie keinen. Für eine gesperrte Buchung zählen
+     * Konto, Tag und Betrag – sonst bliebe die Vormerkung für immer und würde bei jedem Export gemeldet.
+     */
+    @Test
+    public void importRaeumtVormerkungAufMischbuchungAb_auchMitAnderemEmpfaenger() throws Exception {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.setTimeInMillis(1_780_000_000_000L);
+        c.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        c.set(java.util.Calendar.MINUTE, 0);
+        c.set(java.util.Calendar.SECOND, 0);
+        c.set(java.util.Calendar.MILLISECOND, 0);
+        final long tag = c.getTimeInMillis();
+        imHintergrund(() -> {
+            db.kmyPendingDeleteDao().insert(new KmyPendingDelete("Bargeld", 0L, tag + 3_600_000L,
+                    "Girokonto", 1L));
+            db.kmyPendingDeleteDao().insert(new KmyPendingDelete("Bargeld", -777L, tag, "", 1L));
+            return null;
+        });
+
+        Booking ausDatei = new Booking();
+        ausDatei.account = "Bargeld";
+        ausDatei.payee = "";
+        ausDatei.amountCents = 0L;
+        ausDatei.createdAt = tag;
+        ausDatei.exported = true;
+        ausDatei.isTransfer = true;
+        ausDatei.transferAccount = "Girokonto";
+        ausDatei.mixedSplit = true;
+        LinkedHashMap<String, List<Booking>> map = new LinkedHashMap<>();
+        map.put("Bargeld", Collections.singletonList(ausDatei));
+        repo.replaceImportAccounts(map, null, r -> { });
+        abwarten();
+
+        List<KmyPendingDelete> uebrig = imHintergrund(() -> db.kmyPendingDeleteDao().getAll());
+        assertEquals(1, uebrig.size());
+        assertEquals(-777L, uebrig.get(0).signedCents);
+    }
+
+    /** Für eine freie Buchung bleibt der Empfänger Teil des Abgleichs: sie räumt keine Vormerkung ab. */
+    @Test
+    public void importLaesstVormerkungStehen_beiFreierBuchung() throws Exception {
+        final long tag = 1_780_000_000_000L;
+        imHintergrund(() -> {
+            db.kmyPendingDeleteDao().insert(new KmyPendingDelete("Girokonto", -350L, tag, "Bäcker", 1L));
+            return null;
+        });
+        Booking ausDatei = new Booking();
+        ausDatei.account = "Girokonto";
+        ausDatei.payee = "Bäcker";
+        ausDatei.amountCents = 350L;
+        ausDatei.createdAt = tag;
+        ausDatei.exported = true;
+        LinkedHashMap<String, List<Booking>> map = new LinkedHashMap<>();
+        map.put("Girokonto", Collections.singletonList(ausDatei));
+        repo.replaceImportAccounts(map, null, r -> { });
+        abwarten();
+        assertEquals(1, (int) imHintergrund(() -> db.kmyPendingDeleteDao().getAll().size()));
+    }
 }

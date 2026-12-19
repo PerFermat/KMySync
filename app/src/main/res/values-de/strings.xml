@@ -618,6 +618,7 @@
     <string name="conn_ok">Verbindung erfolgreich</string>
     <string name="conn_failed">Verbindung fehlgeschlagen: %1$s</string>
     <string name="kmy_export_stopped_title">Export abgebrochen</string>
+    <string name="kmy_export_notes_title">Export mit Hinweisen</string>
     <string name="kmy_check_failed">Die neu erzeugte Datei hat die Selbstprüfung nicht bestanden (%1$s). Es wurde nichts geschrieben; Ihre KMyMoney-Datei ist unverändert und die Buchungen bleiben zum Übertragen vorgemerkt. Bitte melden Sie diesen Fehler.</string>
     <string name="kmy_locked">KMyMoney hat „%1$s“ gerade geöffnet. Bitte dort schließen und erneut übertragen – sonst überschreibt KMyMoney beim Speichern die übertragenen Buchungen. Es wurde nichts geschrieben. Ist KMyMoney nicht geöffnet, stammt die Sperre von einem Absturz: KMyMoney einmal öffnen und schließen räumt sie weg.</string>
     <string name="kmy_replace_stuck">Beim Ersetzen der Datei ist die Verbindung abgerissen, und die App konnte nicht mehr feststellen, was auf dem Server liegt. Es wurde nichts gelöscht. Fehlt „%2$s“ im Ordner, liegt Ihr bisheriger Stand vollständig als „%1$s“ daneben – bitte in „%2$s“ umbenennen und danach erneut übertragen.</string>

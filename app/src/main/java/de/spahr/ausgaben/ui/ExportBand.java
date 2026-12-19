@@ -90,7 +90,7 @@ final class ExportBand implements KmyExportRun.Observer {
     }
 
     @Override
-    public void onEnd(String message, boolean failed, boolean refresh) {
+    public void onEnd(String message, boolean failed, boolean hinweise, boolean refresh) {
         if (shown) {
             shown = false;
             banner.finish();
@@ -103,6 +103,14 @@ final class ExportBand implements KmyExportRun.Observer {
             // Meldungen, die man lesen muss.
             new AppDialog(activity)
                     .setTitle(R.string.kmy_export_stopped_title)
+                    .setMessage(message)
+                    .setPositiveButton(android.R.string.ok, null)
+                    .show();
+        } else if (hinweise) {
+            // Gelungen, aber mit Hinweisen (übersprungen, abgeglichen, nicht gelöscht): Die stehen
+            // hinter der Erfolgszeile, und der Toast schnitte sie nach zwei Zeilen ab.
+            new AppDialog(activity)
+                    .setTitle(R.string.kmy_export_notes_title)
                     .setMessage(message)
                     .setPositiveButton(android.R.string.ok, null)
                     .show();

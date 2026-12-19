@@ -1613,8 +1613,8 @@ public class Repository {
         day.set(java.util.Calendar.MILLISECOND, 0);
         long from = day.getTimeInMillis();
         day.add(java.util.Calendar.DAY_OF_MONTH, 1);
-        kmyPendingDeleteDao.deleteBySignature(b.account, EditStatus.signed(b), from,
-                day.getTimeInMillis(), b.payee == null ? "" : b.payee);
+        kmyPendingDeleteDao.deleteByAccountAmountDay(b.account, EditStatus.signed(b), from,
+                day.getTimeInMillis());
     }
 
     /**
