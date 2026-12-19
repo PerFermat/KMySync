@@ -231,6 +231,7 @@ public class KmyExportCoordinator {
             KmyExporter.DeleteResult delRes = exporter.removeTransactions(res.xml, pendingDeletes);
             res.xml = delRes.xml;
             res.reconciledSkipped.addAll(delRes.reconciledSkipped);
+            res.lockedSkipped.addAll(delRes.lockedSkipped);
 
             // Geplante Buchungen weiterstellen (nur postdate/lastPayment – die Regel bleibt bestehen).
             KmyExporter.ScheduleResult schedRes = exporter.applyScheduleAdvances(res.xml, advances);
@@ -524,21 +525,27 @@ public class KmyExportCoordinator {
 
     /**
      * Hinweis auf Änderungen und Löschungen, die nicht übertragen wurden, weil die Transaktion in
-     * KMyMoney inzwischen abgeglichen ist. Die Buchungen bleiben lokal, wie sie sind; erst ein Import
-     * bringt beide Seiten wieder in Einklang.
+     * KMyMoney inzwischen abgeglichen ist – und auf Löschungen, die an einer gesperrten Transaktion
+     * scheiterten (Mischbuchung, Konto ohne Betrag). Die Buchungen bleiben lokal, wie sie sind; erst ein
+     * Import bringt beide Seiten wieder in Einklang.
      */
     private static String reconciledText(Context r, KmyExporter.Result res) {
-        if (res.reconciledSkipped.isEmpty()) {
+        return liste(r, res.reconciledSkipped, de.spahr.ausgaben.R.string.kmy_reconciled_skipped)
+                + liste(r, res.lockedSkipped, de.spahr.ausgaben.R.string.kmy_locked_delete_skipped);
+    }
+
+    /** Eine Meldung mit höchstens fünf Einträgen, oder leer. */
+    private static String liste(Context r, List<String> eintraege, int text) {
+        if (eintraege.isEmpty()) {
             return "";
         }
-        List<String> show = res.reconciledSkipped;
+        List<String> show = eintraege;
         String more = "";
         if (show.size() > 5) {
-            show = new ArrayList<>(res.reconciledSkipped.subList(0, 5));
-            more = " … (+" + (res.reconciledSkipped.size() - 5) + ")";
+            show = new ArrayList<>(eintraege.subList(0, 5));
+            more = " … (+" + (eintraege.size() - 5) + ")";
         }
-        return "\n" + r.getString(de.spahr.ausgaben.R.string.kmy_reconciled_skipped,
-                res.reconciledSkipped.size(), TextUtils.join("; ", show) + more);
+        return "\n" + r.getString(text, eintraege.size(), TextUtils.join("; ", show) + more);
     }
 
     /**

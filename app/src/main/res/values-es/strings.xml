@@ -712,6 +712,7 @@
     <string name="kmy_result_updated">, con cambios: %1$d</string>
     <string name="kmy_edited_not_found">Apuntes editados no encontrados en el archivo: %1$d – permanecen marcados como \"editados\".</string>
     <string name="kmy_reconciled_skipped">Conciliado entretanto en KMyMoney: cambio no transferido (%1$d): %2$s. Importa primero; después el apunte queda bloqueado en la app y solo se puede editar en KMyMoney.</string>
+    <string name="kmy_locked_delete_skipped">Borrado no transferido: la transacción reparte importes entre varias cuentas en KMyMoney y solo se puede borrar allí (%1$d): %2$s. Tras la próxima importación, el apunte vuelve y queda bloqueado.</string>
     <string name="reconciled_locked">Este apunte está conciliado en KMyMoney y solo se puede editar allí.</string>
     <string name="mixed_split_locked">En KMyMoney, esta transacción reparte su importe entre varias cuentas (quizá junto con categorías), algo que KMySync no puede representar. El importe, las cuentas y las categorías solo se pueden cambiar allí; la nota y las etiquetas también aquí.</string>
     <string name="reconciled_badge">Conciliado en KMyMoney</string>

@@ -112,6 +112,29 @@ public final class KmyMischbuchung {
     }
 
     /**
+     * Steht {@code konto} in der Transaktion, ohne Geld zu bewegen, während andere Splits es tun? Etwa
+     * Girokonto −100, <b>Bargeld 0</b>, Miete +100. Für die Transaktion selbst ist das keine Mischbuchung:
+     * Das Girokonto darf seine Buchung ändern, neu gebaut fällt nur der leere Bargeld-Split weg. Die
+     * Seite des Bargelds dagegen kennt weder das Girokonto noch die Miete – neu gebaut, gelöscht oder
+     * bearbeitet von dort aus ginge die ganze Transaktion verloren. Diese Seite ist darum gesperrt wie
+     * eine Mischbuchung. Splits auf dasselbe Konto, die sich aufheben, zählen wie 0.
+     *
+     * @param konto die Konto-id, von der aus die Transaktion betrachtet wird
+     */
+    public static boolean ohneBetrag(String konto, String[] ids, int[] types, long[] cents) {
+        Long saldo = kontoSalden(ids, types, cents).get(konto);
+        if (saldo == null || saldo != 0) {
+            return false;
+        }
+        for (int i = 0; i < ids.length; i++) {
+            if (!konto.equals(ids[i]) && cents[i] != 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Das Konto, dem die Kategorien einer Mischbuchung zugeschlagen werden: das <b>erste</b> Konto in
      * der Reihenfolge der Datei, das Geld bewegt. KMyMoney schreibt den Split des Kontoblatts, in dem
      * die Buchung erfasst wurde, zuerst – also das Konto, bei dem der Nutzer die Kategorien auch erwartet

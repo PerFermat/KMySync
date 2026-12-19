@@ -1581,7 +1581,7 @@ public class Repository {
         rememberPayee(b.payee);
         accountDao.insertIfAbsent(new Account(b.account));
         long id = bookingDao.insert(b);
-        if (b.reconciled) {
+        if (b.reconciled || b.mixedSplit) {
             dropDeletesFor(b);
         }
         if (b.parts != null) {
@@ -1598,9 +1598,10 @@ public class Repository {
     }
 
     /**
-     * Eine eingelesene Buchung ist in KMyMoney abgeglichen: Eine Löschung, die in der App für sie
-     * vorgemerkt war, wird der Export nie mehr ausführen (siehe {@code KmyExporter.removeTransactions})
-     * – die Buchung ist mit diesem Import wieder da und gesperrt. Die Vormerkung hat damit keinen
+     * Eine eingelesene Buchung ist in KMyMoney abgeglichen oder eine Mischbuchung (auch die Seite eines
+     * Kontos ohne Betrag): Eine Löschung, die in der App für sie vorgemerkt war, wird der Export nie mehr
+     * ausführen (siehe {@code KmyExporter.removeTransactions}) – die Buchung ist mit diesem Import wieder
+     * da und gesperrt. Die Vormerkung hat damit keinen
      * Zweck mehr und würde sonst bei jedem Export von neuem gemeldet.
      */
     private void dropDeletesFor(Booking b) {

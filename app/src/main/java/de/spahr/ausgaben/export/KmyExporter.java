@@ -49,6 +49,8 @@ public class KmyExporter {
         public final List<Long> reconciledIds = new ArrayList<>();
         /** Dieselben – und die abgelehnten Löschungen des Laufs – als Text für die Meldung. */
         public final List<String> reconciledSkipped = new ArrayList<>();
+        /** Löschungen, die an einer gesperrten Transaktion scheiterten ({@link DeleteResult#lockedSkipped}). */
+        public final List<String> lockedSkipped = new ArrayList<>();
         /** Was dieser Schritt an der Datei ändern wollte – Maßstab der Selbstprüfung. */
         public final KmyAenderungen aenderungen = new KmyAenderungen();
     }
@@ -79,6 +81,15 @@ public class KmyExporter {
         public final List<Long> reconciledIds = new ArrayList<>();
         /** Dieselben als Text für die Meldung. */
         public final List<String> reconciledSkipped = new ArrayList<>();
+        /**
+         * Vormerkungen, deren Transaktion die App nicht löschen darf: eine Mischbuchung, eine Umbuchung
+         * auf mehrere Konten oder die Seite eines Kontos ohne Betrag ({@link KmyMischbuchung}). Löschen
+         * träfe die Splits der anderen Konten mit. Die Vormerkung bleibt stehen; der nächste Import
+         * bringt die Buchung gesperrt zurück und räumt sie weg.
+         */
+        public final List<Long> lockedIds = new ArrayList<>();
+        /** Dieselben als Text für die Meldung. */
+        public final List<String> lockedSkipped = new ArrayList<>();
         /** Was dieser Schritt an der Datei ändern wollte – Maßstab der Selbstprüfung. */
         public final KmyAenderungen aenderungen = new KmyAenderungen();
     }
@@ -354,8 +365,10 @@ public class KmyExporter {
                 }
                 continue;
             }
-            if (hasSecuritySplit(found.block) || isMixed(found.block)) {
-                // Wertpapier- oder Mischbuchung (Issue #22): nicht neu bauen, nur Notiz und Stichwörter.
+            if (hasSecuritySplit(found.block)
+                    || isMixed(found.block, doc.accountId(de.spahr.ausgaben.db.EditStatus.fileAccount(b)))) {
+                // Wertpapier- oder Mischbuchung (Issue #22), oder die Seite eines Kontos ohne Betrag:
+                // nicht neu bauen, nur Notiz und Stichwörter.
                 xml = found.replacedBy(patchedSplits(found.block, b));
                 result.aenderungen.nurNotiz(found.txId);
             } else {
@@ -530,6 +543,12 @@ public class KmyExporter {
                 consumed[matchIdx] = true;
                 result.reconciledIds.add(sigDeleteId.get(matchIdx));
                 result.reconciledSkipped.add(sigLabel.get(matchIdx));
+            } else if (matchIdx >= 0 && isMixed(tx, sigAccountId.get(matchIdx))) {
+                // Mischbuchung oder Konto ohne Betrag (Issue #22): Löschen nähme die Splits der anderen
+                // Konten mit. Die Transaktion bleibt, die Vormerkung auch – verbraucht nur für diesen Lauf.
+                consumed[matchIdx] = true;
+                result.lockedIds.add(sigDeleteId.get(matchIdx));
+                result.lockedSkipped.add(sigLabel.get(matchIdx));
             } else if (matchIdx >= 0) {
                 consumed[matchIdx] = true;
                 result.resolvedIds.add(sigDeleteId.get(matchIdx));
@@ -710,10 +729,15 @@ public class KmyExporter {
     /**
      * Kann die App diese Transaktion nicht verlustfrei neu bauen ({@link KmyMischbuchung})? Eine
      * Mischbuchung aus Kategorien und Umbuchung oder eine Umbuchung auf mehrere Konten – neu gebaut
-     * verlöre sie die Splits der übrigen Konten. Entschieden wird an der Datei selbst, nicht an der
-     * Buchung – so ist auch eine Buchung geschützt, die noch vor dieser Regel eingelesen wurde.
+     * verlöre sie die Splits der übrigen Konten. Ebenso die Seite eines Kontos, das in der Transaktion
+     * nichts bewegt ({@link KmyMischbuchung#ohneBetrag}): Sie kennt die übrigen Splits nicht. Entschieden
+     * wird an der Datei selbst, nicht an der Buchung – so ist auch eine Buchung geschützt, die noch vor
+     * dieser Regel eingelesen wurde.
+     *
+     * @param accountId das Konto der Buchung, von dem aus geändert oder gelöscht wird; {@code null},
+     *                  wenn unbekannt
      */
-    private boolean isMixed(String tx) {
+    private boolean isMixed(String tx, String accountId) {
         List<String> ids = new ArrayList<>();
         List<Integer> types = new ArrayList<>();
         List<Long> cents = new ArrayList<>();
@@ -732,7 +756,9 @@ public class KmyExporter {
             t[i] = types.get(i);
             c[i] = cents.get(i);
         }
-        return KmyMischbuchung.geschuetzt(ids.toArray(new String[0]), t, c);
+        String[] a = ids.toArray(new String[0]);
+        return KmyMischbuchung.geschuetzt(a, t, c)
+                || (accountId != null && KmyMischbuchung.ohneBetrag(accountId, a, t, c));
     }
 
     /**

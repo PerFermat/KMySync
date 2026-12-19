@@ -900,6 +900,26 @@ public class KmyImporter {
             return b;
         }
 
+        // Dieses Konto bewegt nichts, andere schon (Girokonto −100, Bargeld 0, Miete +100): Aus Sicht des
+        // Bargelds eine Umbuchung über 0 € zum Konto, das die Buchung trägt – gesperrt, denn von hier
+        // aus neu gebaut oder gelöscht ginge die ganze Transaktion verloren. Vorher fiel sie unten in
+        // die Einzelbuchung und bekam „Girokonto" als Kategorie.
+        if (KmyMischbuchung.ohneBetrag(accountId, ids, types, values)) {
+            b.mixedSplit = true;
+            b.isTransfer = true;
+            b.category = "";
+            String owner = KmyMischbuchung.besitzer(ids, types, values);
+            b.transferAccount = owner == null ? "" : orEmpty(doc.accountNameById(owner)).trim();
+            String payeeId = own[2];
+            for (String[] s : splits) {
+                if (payeeId.isEmpty() && s[0].equals(owner)) {
+                    payeeId = s[2];
+                }
+            }
+            b.payee = payeeId.isEmpty() ? "" : orEmpty(doc.payeeName(payeeId));
+            return b;
+        }
+
         // Umbuchung zwischen zwei Konten: genau ein Nicht-Kategorie-Gegenkonto, keine Kategorien.
         if (categorySplits.isEmpty() && nonCatCounters.size() == 1) {
             String[] counterSplit = nonCatCounters.get(0);

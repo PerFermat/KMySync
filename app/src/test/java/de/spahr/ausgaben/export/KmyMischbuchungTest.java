@@ -324,4 +324,99 @@ public class KmyMischbuchungTest {
         assertTrue(blockOf(r.xml, t7).contains("memo=\"neue Notiz\""));
         KmyExportCheck.pruefen(d.xml(), r.xml, KmyDocument.gzip(r.xml), r.aenderungen);
     }
+    // ---- Konto ohne Betrag: die andere Seite ----
+
+    /**
+     * Die Seite des Kontos, das in der Transaktion 0 € bewegt (Girokonto −100, Bargeld 0, Miete +100):
+     * früher eine bearbeitbare „Ausgabe" über 0,00 mit „Girokonto" als Kategorie. Neu gebaut hätte sie
+     * die Transaktion auf Bargeld 0 zusammengeschrumpft. Jetzt eine gesperrte Umbuchung zum Girokonto.
+     */
+    @Test
+    public void kontoOhneBetrag_eigeneSeiteIstGesperrteUmbuchung() throws Exception {
+        Booking b = am(new KmyImporter(doc(), ctx).bookingsForAccount("Bargeld"), "2026-01-12");
+        assertTrue(b.mixedSplit);
+        assertTrue(b.isTransfer);
+        assertEquals(0, b.amountCents);
+        assertEquals("Girokonto", b.transferAccount);
+        assertEquals("", b.category);
+        assertNull(b.parts);
+    }
+
+    /** Eine schon vor der Sperre eingelesene 0-€-Seite: der Export entscheidet an der Datei. */
+    @Test
+    public void exportAendertNurDieNotiz_beiKontoOhneBetrag() throws Exception {
+        KmyDocument d = doc();
+        Booking b = bearbeitet("Bargeld", 0, "neue Notiz");
+        b.mixedSplit = false; // so lag sie vor der Sperre in der App
+        b.amountCents = 0;
+        b.createdAt = KmyDocument.parseKmyDate("2026-01-12");
+        b.origCreatedAt = b.createdAt;
+        b.origPayee = "";
+        b.payee = "Girokonto";
+        b.category = "Girokonto";
+        KmyExporter.Result r = new KmyExporter(d, ctx).build(Collections.emptyList(),
+                Collections.singletonList(b), new HashMap<>());
+        String t8 = "T000000000000000008";
+        assertEquals(Collections.singletonList(7L), r.writtenIds);
+        assertEquals(splits(blockOf(d.xml(), t8)), splits(blockOf(r.xml, t8)));
+        assertTrue(blockOf(r.xml, t8).contains("memo=\"neue Notiz\""));
+        KmyExportCheck.pruefen(d.xml(), r.xml, KmyDocument.gzip(r.xml), r.aenderungen);
+    }
+
+    /** Die Seite mit Betrag bleibt frei: das Girokonto darf seine Buchung weiter ändern. */
+    @Test
+    public void kontoOhneBetrag_dieSeiteMitBetragBleibtFrei() {
+        assertFalse(KmyMischbuchung.ohneBetrag("G", ids("G", "B", "M"), new int[]{1, 3, 13},
+                new long[]{-100, 0, 100}));
+        assertTrue(KmyMischbuchung.ohneBetrag("B", ids("G", "B", "M"), new int[]{1, 3, 13},
+                new long[]{-100, 0, 100}));
+        // Splits, die sich aufheben, zählen wie 0.
+        assertTrue(KmyMischbuchung.ohneBetrag("B", ids("G", "B", "B", "M"), new int[]{1, 3, 3, 13},
+                new long[]{-100, -5, 5, 100}));
+        // Bewegt sonst niemand etwas, ist es eine gewöhnliche Buchung über 0 €.
+        assertFalse(KmyMischbuchung.ohneBetrag("B", ids("B", "M"), new int[]{3, 13}, new long[]{0, 0}));
+        // Ein Konto, das gar nicht vorkommt.
+        assertFalse(KmyMischbuchung.ohneBetrag("X", ids("G", "M"), new int[]{1, 13}, new long[]{-1, 1}));
+    }
+
+    // ---- Löschen ----
+
+    private KmyExporter.DeleteResult loesche(KmyDocument d, String konto, long signiert, String datum,
+                                             String empfaenger) {
+        de.spahr.ausgaben.db.KmyPendingDelete v = new de.spahr.ausgaben.db.KmyPendingDelete(konto, signiert,
+                KmyDocument.parseKmyDate(datum), empfaenger, 0);
+        v.id = 3;
+        return new KmyExporter(d, ctx).removeTransactions(d.xml(), Collections.singletonList(v));
+    }
+
+    /** Löschen träfe die ganze Transaktion, also auch Girokonto und Miete: bleibt stehen. */
+    @Test
+    public void loeschenLaesstDieTransaktionStehen_beiKontoOhneBetrag() throws Exception {
+        KmyDocument d = doc();
+        KmyExporter.DeleteResult r = loesche(d, "Bargeld", 0, "2026-01-12", "");
+        assertTrue(r.resolvedIds.isEmpty());
+        assertEquals(Collections.singletonList(3L), r.lockedIds);
+        assertEquals(d.xml(), r.xml);
+    }
+
+    /** Ebenso eine Mischbuchung, die noch vor der Sperre eingelesen wurde. */
+    @Test
+    public void loeschenLaesstDieTransaktionStehen_beiMischbuchung() throws Exception {
+        KmyDocument d = doc();
+        KmyExporter.DeleteResult r = loesche(d, "Bargeld", -500, "2026-01-05", "Vermieter");
+        assertTrue(r.resolvedIds.isEmpty());
+        assertEquals(Collections.singletonList(3L), r.lockedIds);
+        assertEquals(1, r.lockedSkipped.size());
+        assertEquals(d.xml(), r.xml);
+    }
+
+    /** Eine gewöhnliche Splitbuchung löscht der Export weiterhin. */
+    @Test
+    public void loeschenWirktWeiter_beiGewoehnlicherSplitbuchung() throws Exception {
+        KmyDocument d = doc();
+        KmyExporter.DeleteResult r = loesche(d, "Girokonto", -3000, "2026-01-07", "Vermieter");
+        assertEquals(Collections.singletonList(3L), r.resolvedIds);
+        assertTrue(r.lockedIds.isEmpty());
+        assertFalse(r.xml.contains("T000000000000000003"));
+    }
 }

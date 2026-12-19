@@ -744,6 +744,7 @@
     <string name="kmy_result_updated" tools:ignore="PluralsCandidate">, %1$d changed</string>
     <string name="kmy_edited_not_found">Edited bookings not found in the file: %1$d — they stay marked “edited”.</string>
     <string name="kmy_reconciled_skipped" tools:ignore="PluralsCandidate">Reconciled in KMyMoney in the meantime – change not transferred (%1$d): %2$s. Please import first; after that the booking is locked in the app and can only be edited in KMyMoney.</string>
+    <string name="kmy_locked_delete_skipped" tools:ignore="PluralsCandidate">Deletion not transferred – the transaction spreads amounts over several accounts in KMyMoney and can only be deleted there (%1$d): %2$s. After the next import the booking is back and locked.</string>
     <string name="reconciled_locked">This booking is reconciled in KMyMoney and can only be edited there.</string>
     <string name="mixed_split_locked">In KMyMoney, this transaction spreads its amount over several accounts (possibly together with categories), which KMySync cannot represent. Amount, accounts and categories can only be changed there; note and tags can be edited here.</string>
     <string name="reconciled_badge">Reconciled in KMyMoney</string>
