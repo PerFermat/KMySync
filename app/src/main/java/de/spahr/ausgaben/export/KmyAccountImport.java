@@ -56,6 +56,25 @@ public final class KmyAccountImport {
     }
 
     /**
+     * Übernimmt die geplanten Buchungen aus der schon geladenen Datei – für die Importwege, die nur
+     * Konten und Depots wählen (Ersteinrichtung, „Konten importieren", „Konto hinzufügen"). Ohne das
+     * hatte ein neues Profil keine Planungen und keine Erinnerung an fällige Buchungen, bis man einmal
+     * alles importierte. Läuft im Hintergrund; {@code danach} kommt auf dem Hauptfaden, auch wenn die
+     * Planungen nicht zu lesen waren – daran soll der Kontenimport nicht scheitern.
+     */
+    public static void planungenUebernehmen(Repository repository, KmyImporter importer,
+                                            Runnable danach) {
+        new Thread(() -> {
+            try {
+                repository.applyScheduledTransactions(importer.scheduledTransactions(), danach);
+            } catch (Exception e) {
+                android.util.Log.w("KmyAccountImport", "Planungen nicht gelesen", e);
+                repository.mainHandler().post(danach);
+            }
+        }).start();
+    }
+
+    /**
      * Teilt den Fortschritt hinter dem Lesen der Datei nach der gemessenen Arbeitsmenge auf. Die Zahl
      * der zu schreibenden Buchungen steht hier noch nicht fest – dafür gibt es später
      * {@link ImportBudget#resize}.

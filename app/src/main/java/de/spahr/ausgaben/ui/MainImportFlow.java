@@ -219,7 +219,7 @@ class MainImportFlow {
         // Die Mengen stehen fest – daraus ergeben sich die Prozentbereiche dieses Laufs.
         final de.spahr.ausgaben.export.ImportBudget budget =
                 de.spahr.ausgaben.export.KmyAccountImport.budgetFor(importer, accountTargets.size(),
-                        depotTargets, false);
+                        depotTargets, true);
         new Thread(() -> {
             try {
                 if (accountTargets.isEmpty()) {
@@ -261,7 +261,12 @@ class MainImportFlow {
                                         de.spahr.ausgaben.export.ImportBudget budget,
                                         List<String> depots) {
         if (depots.isEmpty()) {
-            completeImport();
+            // Zum Schluss die Planungen aus derselben Datei – wie „Alles importieren".
+            String planungen = de.spahr.ausgaben.export.KmyAccountImport.SCHEDULES;
+            importBanner.phase(activity.getString(R.string.import_stage_scheduled),
+                    budget.from(planungen), budget.to(planungen)).onProgress(0, 1);
+            de.spahr.ausgaben.export.KmyAccountImport.planungenUebernehmen(repository, importer,
+                    this::completeImport);
             return;
         }
         final String depot = depots.get(0);

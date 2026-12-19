@@ -719,7 +719,10 @@ public class OnboardingActivity extends LocalizedActivity implements SmbWizardCo
 
     private void importDepotsThenFinish(KmyImporter importer, List<String> depots, int importedCount) {
         if (depots.isEmpty()) {
-            finishImport(importedCount);
+            // Zum Schluss die Planungen aus derselben Datei – sonst fehlten sie dem Profil samt
+            // Erinnerung, bis man einmal alles importiert.
+            de.spahr.ausgaben.export.KmyAccountImport.planungenUebernehmen(repository, importer,
+                    () -> finishImport(importedCount));
             return;
         }
         final String depot = depots.get(0);
