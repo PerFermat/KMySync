@@ -1,0 +1,4 @@
+Formato de fecha seleccionable por perfil: 31.12.2026, 31/12/2026, 12/31/2026 o 2026-12-31.
+Las transacciones que en KMyMoney reparten importes entre varias cuentas se leen correctamente – sin contarse dos veces – y quedan bloqueadas en la app.
+Selección de cuentas al importar con «Todas»/«Ninguna»; un perfil nuevo recibe enseguida las transacciones programadas.
+Correcciones: los valores escritos en el filtro se aplican al instante, la tecla de borrar ya no elimina los separadores del campo de fecha, «Actualizar apunte» se lee bien en el tema oscuro y las etiquetas de los ejes ya no se solapan. «Cambiar perfil» se llama ahora «Editar perfil».

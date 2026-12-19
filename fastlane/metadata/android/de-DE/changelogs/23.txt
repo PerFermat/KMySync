@@ -1,0 +1,4 @@
+Datumsformat je Profil wählbar: 31.12.2026, 31/12/2026, 12/31/2026 oder 2026-12-31.
+Buchungen, die in KMyMoney Beträge auf mehrere Konten verteilen, werden richtig eingelesen – ohne Doppelzählung – und sind in der App gesperrt.
+Kontoauswahl beim Import mit „Alle“/„Keine“; ein neues Profil übernimmt gleich die geplanten Buchungen.
+Korrekturen: getippte Werte im Filter gelten sofort, die Rücktaste löscht im Datumsfeld keine Trennzeichen mehr, „Buchung ändern“ ist im dunklen Design lesbar, Diagrammachsen überlappen nicht mehr. „Profil ändern“ heißt jetzt „Profil bearbeiten“.

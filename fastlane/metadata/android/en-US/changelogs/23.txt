@@ -1,0 +1,4 @@
+Date format selectable per profile: 31.12.2026, 31/12/2026, 12/31/2026 or 2026-12-31.
+Transactions that spread amounts over several accounts in KMyMoney are now read correctly – without double counting – and are locked in the app.
+Account selection on import with "All"/"None"; a new profile picks up the scheduled transactions right away.
+Fixes: values typed into the filter apply at once, backspace no longer deletes the separators in the date field, "Update booking" is readable in the dark theme, chart axis labels no longer overlap. "Change profile" is now called "Edit profile".

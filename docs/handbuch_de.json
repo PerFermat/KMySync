@@ -1,10 +1,10 @@
 {
   "doc_title": "KMySync – Benutzerhandbuch",
   "doc_author": "KMySync",
-  "version_text": "Version 2.7",
+  "version_text": "Version 2.8",
   "date_text": "Stand: November 2026",
   "toc_title": "Inhalt",
-  "footer_text": "KMySync · Benutzerhandbuch (Version 2.7)",
+  "footer_text": "KMySync · Benutzerhandbuch (Version 2.8)",
   "page_text": "Seite %d",
   "placeholder_no_image": "Kein Bild",
   "table_headers": [
@@ -150,7 +150,7 @@
       "items": [
         "<b>Verbindung einrichten.</b> Beim ersten Start erscheint der Willkommen-Assistent. Wählen Sie Ihre Sprache, dann als Format <b>«KMyMoney-Datei (.kmy)»</b> und tragen Sie Ihren Server ein (Nextcloud, WebDAV oder SMB) oder wählen Sie einen Ordner auf dem Gerät. <b>«Verbindung testen»</b> sagt Ihnen sofort, ob es klappt.",
         "<b>Ihre KMyMoney-Datei wählen.</b> <b>«.kmy auswählen»</b> zeigt die Dateien im eingestellten Ordner. Nehmen Sie die, mit der Sie am Rechner arbeiten.",
-        "<b>Konten einlesen.</b> <b>«Konten importieren»</b> listet die Konten aus dieser Datei. Haken Sie an, was Sie unterwegs brauchen – meist ein Bargeld- und ein Girokonto. <b>«Fertig»</b> schließt den Assistenten.",
+        "<b>Konten einlesen.</b> <b>«Konten importieren»</b> listet die Konten aus dieser Datei. Haken Sie an, was Sie unterwegs brauchen – meist ein Bargeld- und ein Girokonto. <b>«Alle»</b> hakt alle Einträge an, danach heißt die Taste <b>«Keine»</b>. <b>«Fertig»</b> schließt den Assistenten.",
         "<b>Die erste Ausgabe eintragen.</b> Unten rechts den runden <b>✚</b>-Knopf antippen. Betrag eingeben, Empfänger und Kategorie aus der Liste wählen, <b>«Als neu speichern»</b>. Die Buchung steht sofort in der Liste.",
         "<b>Nach KMyMoney übertragen.</b> Oben in der Titelleiste auf das <b>Export-Symbol ⬇</b> tippen. Die App holt Ihre .kmy vom Server, legt eine Sicherung an, trägt die neuen Buchungen ein und schreibt die Datei zurück. Am Rechner öffnen Sie sie danach wie gewohnt."
       ]
@@ -602,7 +602,7 @@
     {
       "type": "p",
       "id": "b-9106",
-      "text": "Ein <b>langer Druck</b> auf eine Zeile in «Profil wechseln» – oder deren <b>⋮</b>-Menü, Eintrag «<b>Profil ändern</b>» – öffnet die vollständige Einstellungsmaske dieses Profils: Währung, Zahlenformat, Dividenden, Budget, Orte, Alias-Namen, Konto löschen/schließen, Profil sichern und zurücksetzen. Ist das Profil noch nicht aktiv, wechselt die App vorher automatisch dorthin."
+      "text": "Ein <b>langer Druck</b> auf eine Zeile in «Profil wechseln» – oder deren <b>⋮</b>-Menü, Eintrag «<b>Profil bearbeiten</b>» – öffnet die vollständige Einstellungsmaske dieses Profils: Währung, Zahlenformat, Dividenden, Budget, Orte, Alias-Namen, Konto löschen/schließen, Profil sichern und zurücksetzen. Ist das Profil noch nicht aktiv, wechselt die App vorher automatisch dorthin."
     },
     {
       "type": "h3",
@@ -818,6 +818,16 @@
       "type": "p",
       "id": "b-0062f",
       "text": "Haben Sie eine Buchung in KMyMoney <b>abgeglichen</b>, also mit dem Kontoauszug bestätigt, gehört sie zu einer abgeschlossenen Periode. KMySync übernimmt diesen Status beim Einlesen der .kmy-Datei und zeigt die Buchung danach nur noch an: In der Liste trägt sie ein kleines Schloss, in der Maske fehlen «Buchung ändern» und «Löschen». Ändern lässt sie sich nur in KMyMoney. Als Vorlage bleibt sie nutzbar: «Neue Buchung» legt eine Kopie an und lässt das Original unberührt. Nehmen Sie den Abgleich dort zurück, ist die Buchung nach dem nächsten Einlesen wieder bearbeitbar; nur «geklärte» Buchungen bleiben ohnehin bearbeitbar. Wurde eine Buchung erst abgeglichen, nachdem Sie sie in der App geändert oder gelöscht hatten, überträgt KMySync diese Änderung nicht und meldet das. Lesen Sie die Datei dann neu ein und tragen Sie die Änderung in KMyMoney nach."
+    },
+    {
+      "type": "h2",
+      "id": "b-0062g",
+      "text": "Buchungen über mehrere Konten"
+    },
+    {
+      "type": "p",
+      "id": "b-0062h",
+      "text": "Manche Transaktionen in KMyMoney verteilen Beträge auf mehrere Konten, etwa Kategorien und eine Umbuchung in einer Buchung, oder eine Umbuchung auf drei Konten. KMySync zeigt sie korrekt an: Die Kategorien erscheinen beim Konto, in dem die Buchung erfasst wurde, jedes andere beteiligte Konto sieht eine Umbuchung – so zählt nichts doppelt und alle Kontostände stimmen. Ändern lassen sich solche Buchungen in der App nur an Notiz und Stichwörtern, löschen gar nicht; Betrag, Konten und Kategorien ändern Sie in KMyMoney."
     },
     {
       "type": "h1",
@@ -1343,7 +1353,7 @@
       "id": "b-9503",
       "items": [
         "<b>Schalter einschalten.</b> In den <b>Einstellungen</b> den Schalter <b>«Buchungen aus Benachrichtigungen»</b> einschalten. Ein Hinweis erklärt, was die App aufhebt; mit OK öffnen sich die Systemeinstellungen – erlauben Sie dort KMySync den <b>Benachrichtigungszugriff</b>.",
-        "<b>Bank-App auswählen.</b> Unter <b>Profil ändern → «Apps für Benachrichtigungen auswählen»</b> die Bank-App anhaken. Zur Auswahl steht jede App, die schon einmal eine Meldung mit einem Geldbetrag geschickt hat. Steht deren Meldung noch in der Benachrichtigungsleiste, wird sie beim Anhaken gleich übernommen. Jedes Profil wählt seine eigenen Apps.",
+        "<b>Bank-App auswählen.</b> Unter <b>Profil bearbeiten → «Apps für Benachrichtigungen auswählen»</b> die Bank-App anhaken. Zur Auswahl steht jede App, die schon einmal eine Meldung mit einem Geldbetrag geschickt hat. Steht deren Meldung noch in der Benachrichtigungsleiste, wird sie beim Anhaken gleich übernommen. Jedes Profil wählt seine eigenen Apps.",
         "<b>Standort (freiwillig).</b> Ist GPS eingeschaltet und hat KMySync den Standortzugriff <b>«Immer erlauben»</b>, merkt sich die App, wo Sie beim Eintreffen der Meldung waren (siehe unten)."
       ]
     },
@@ -1935,7 +1945,7 @@
         {
           "type": "p",
           "id": "b-9532a",
-          "text": "Geschrieben wird wie von KMyMoney selbst – Zeile für Zeile, die Angaben in der Reihenfolge der Datei. Nach dem Hochladen liest die App die Datei vom Server zurück und vergleicht. Unter <b>Profil ändern → «Änderungen an der KMyMoney-Datei»</b> sehen Sie zu jedem Export genau die Zeilen, die sich geändert haben – bei einer Datenbank die geänderten Sätze je Tabelle."
+          "text": "Geschrieben wird wie von KMyMoney selbst – Zeile für Zeile, die Angaben in der Reihenfolge der Datei. Nach dem Hochladen liest die App die Datei vom Server zurück und vergleicht. Unter <b>Profil bearbeiten → «Änderungen an der KMyMoney-Datei»</b> sehen Sie zu jedem Export genau die Zeilen, die sich geändert haben – bei einer Datenbank die geänderten Sätze je Tabelle."
         },
         {
           "type": "p",
@@ -1987,7 +1997,7 @@
     {
       "type": "p",
       "id": "b-0169",
-      "text": "Vor jedem Rückschreiben legt die App automatisch eine <b>zeitgestempelte Sicherung</b> der .kmy im Unterordner «Backup» neben dem Original an – ein Fallback, falls mit der Datei einmal etwas nicht stimmt. Wie viele Sicherungen liegen bleiben, legen Sie unter <b>Profil ändern → «Sicherungen aufheben»</b> fest (Vorgabe 20, 0 = alle dauerhaft). Unabhängig davon bleibt die erste Sicherung jedes Monats für immer im Unterordner <b>«Monatssicherungen»</b>."
+      "text": "Vor jedem Rückschreiben legt die App automatisch eine <b>zeitgestempelte Sicherung</b> der .kmy im Unterordner «Backup» neben dem Original an – ein Fallback, falls mit der Datei einmal etwas nicht stimmt. Wie viele Sicherungen liegen bleiben, legen Sie unter <b>Profil bearbeiten → «Sicherungen aufheben»</b> fest (Vorgabe 20, 0 = alle dauerhaft). Unabhängig davon bleibt die erste Sicherung jedes Monats für immer im Unterordner <b>«Monatssicherungen»</b>."
     },
     {
       "type": "h2",
@@ -2184,11 +2194,11 @@
       "shots": [
         {
           "fname": "Einstellungen_1.png",
-          "caption": "Profil ändern: Farbe, Sprache, Format, Server-Verbindung"
+          "caption": "Profil bearbeiten: Farbe, Sprache, Format, Server-Verbindung"
         },
         {
           "fname": "Einstellungen_2.png",
-          "caption": "Profil ändern: Zahlenformat, Dividenden, Budget, Standardkonto, Orte"
+          "caption": "Profil bearbeiten: Zahlenformat, Dividenden, Budget, Standardkonto, Orte"
         },
         {
           "fname": "Einstellungen_3.png",
@@ -2217,7 +2227,7 @@
     {
       "type": "p",
       "id": "b-0185b",
-      "text": "<b>Datumsformat</b>: Datumsangaben in der App folgen der gewählten Sprache – auf Deutsch «TT.MM.JJJJ», auf Englisch und Spanisch die dort übliche Schreibweise. Stimmt die gewählte Sprache mit der Sprache des Geräts überein, zählt zusätzlich dessen <i>Land</i>: Englisch schreibt sich in den USA «MM/TT/JJJJ», in Großbritannien dagegen «TT/MM/JJJJ». Eine eigene Einstellung gibt es dafür nicht, weil das Gerät die Frage bereits beantwortet. Der <b>CSV-Export bleibt davon unberührt</b> und schreibt weiterhin «TT.MM.JJJJ» – er richtet sich nach der Datei, nicht nach der Anzeige."
+      "text": "<b>Datumsformat</b>: Datumsangaben in der App folgen der gewählten Sprache – auf Deutsch «TT.MM.JJJJ», auf Englisch und Spanisch die dort übliche Schreibweise. Stimmt die gewählte Sprache mit der Sprache des Geräts überein, zählt zusätzlich dessen <i>Land</i>: Englisch schreibt sich in den USA «MM/TT/JJJJ», in Großbritannien dagegen «TT/MM/JJJJ». Wer es anders möchte, wählt in den Profil-Einstellungen unter dem Zahlenformat ein festes <b>«Datumsformat»</b>: 31.12.2026, 31/12/2026, 12/31/2026 oder 2026-12-31. Es gilt in Listen, Filtern, Depot, geplanten Buchungen und Diagrammachsen; «Automatisch (nach Sprache)» bleibt die Vorgabe. Der <b>CSV-Export bleibt davon unberührt</b> und schreibt weiterhin «TT.MM.JJJJ» – er richtet sich nach der Datei, nicht nach der Anzeige."
     },
     {
       "type": "h2",
@@ -2503,7 +2513,7 @@
     {
       "type": "p",
       "id": "b-9551",
-      "text": "Der Schalter <b>«Buchungen aus Benachrichtigungen»</b> gilt für das ganze Gerät; welche Bank-Apps gelesen werden, legt jedes Profil unter <b>Profil ändern → «Apps für Benachrichtigungen auswählen»</b> fest. Alles Weitere steht in Kapitel 12."
+      "text": "Der Schalter <b>«Buchungen aus Benachrichtigungen»</b> gilt für das ganze Gerät; welche Bank-Apps gelesen werden, legt jedes Profil unter <b>Profil bearbeiten → «Apps für Benachrichtigungen auswählen»</b> fest. Alles Weitere steht in Kapitel 12."
     },
     {
       "type": "h2",

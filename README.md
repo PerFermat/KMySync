@@ -134,7 +134,7 @@ reporting or ad library.
 `backup`, `i18n`, `notify`, `widget`, `wear` and `ui`.
 
 **Storage.** [Room](https://developer.android.com/training/data-storage/room) on SQLite, database
-version 59 with an unbroken chain of migrations — an update keeps your data, a fresh install is never
+version 60 with an unbroken chain of migrations — an update keeps your data, a fresh install is never
 required. The schema is checked in under `app/schemas/`, and a test replays the whole chain against
 Room's own validator. Amounts are `long` cents throughout, never floating point, each in its own account's currency;
 sums across several accounts convert foreign-currency accounts at the exchange rate of the booking date.
@@ -156,7 +156,7 @@ server-side) — if the transfer breaks off, the `.kmy` stays readable and uncha
 
 **Testability.** Everything that computes or decides lives in pure classes **without Android** —
 `PayeeAmounts`, `PayeeCategories`, `AccountScope`, `BudgetMath`, `RadiusFilter`, `EditStatus`,
-`NoteReceipt` and others. They run under JUnit 4 with no emulator and no mocks; **1,947 unit tests** at
+`NoteReceipt` and others. They run under JUnit 4 with no emulator and no mocks; **1,996 unit tests** at
 present, among them checks against real `.kmy` files (via Robolectric, which never ships in the APK).
 
 **Receipts.** Photos and PDFs are kept app-private and uploaded in the background into `Belege/<year>/`

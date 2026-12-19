@@ -1,10 +1,10 @@
 {
   "doc_title": "KMySync – User Manual",
   "doc_author": "KMySync",
-  "version_text": "Version 2.7",
+  "version_text": "Version 2.8",
   "date_text": "Updated: November 2026",
   "toc_title": "Contents",
-  "footer_text": "KMySync · User Manual (Version 2.7)",
+  "footer_text": "KMySync · User Manual (Version 2.8)",
   "page_text": "Page %d",
   "placeholder_no_image": "No image",
   "table_headers": [
@@ -150,7 +150,7 @@
       "items": [
         "<b>Set up the connection.</b> On first start the welcome assistant appears. Choose your language, then <b>«KMyMoney file (.kmy)»</b> as the format, and enter your server (Nextcloud, WebDAV or SMB) or choose a folder on the device. <b>«Test connection»</b> tells you right away whether it works.",
         "<b>Pick your KMyMoney file.</b> <b>«Choose .kmy»</b> lists the files in the folder you configured. Take the one you work with on the desktop.",
-        "<b>Import your accounts.</b> <b>«Import accounts»</b> lists the accounts in that file. Tick the ones you need while out and about – usually a cash and a checking account. <b>«Done»</b> closes the assistant.",
+        "<b>Import your accounts.</b> <b>«Import accounts»</b> lists the accounts in that file. Tick the ones you need while out and about – usually a cash and a checking account. <b>«All»</b> ticks every entry; the button then reads <b>«None»</b>. <b>«Done»</b> closes the assistant.",
         "<b>Record your first expense.</b> Tap the round <b>✚</b> button at the bottom right. Enter the amount, pick payee and category from the list, then <b>«Save as new»</b>. The booking appears in the list immediately.",
         "<b>Transfer it to KMyMoney.</b> Tap the <b>export symbol ⬇</b> in the title bar. The app fetches your .kmy from the server, writes a backup, adds the new bookings and puts the file back. On the desktop you then open it as usual."
       ]
@@ -818,6 +818,16 @@
       "type": "p",
       "id": "b-0062f",
       "text": "Once you have <b>reconciled</b> a booking in KMyMoney, that is, confirmed it against the bank statement, it belongs to a closed period. KMySync adopts this status when it reads the .kmy file and from then on only displays the booking: in the list it carries a small lock, and the form offers neither «Update booking» nor «Delete». It can only be changed in KMyMoney. It remains usable as a template: «New booking» creates a copy and leaves the original untouched. If you undo the reconciliation there, the booking is editable again after the next import; bookings that are merely «cleared» stay editable anyway. If a booking was reconciled only after you had changed or deleted it in the app, KMySync does not transfer that change and tells you so. Import the file again and make the change in KMyMoney."
+    },
+    {
+      "type": "h2",
+      "id": "b-0062g",
+      "text": "Transactions across several accounts"
+    },
+    {
+      "type": "p",
+      "id": "b-0062h",
+      "text": "Some transactions in KMyMoney spread amounts over several accounts, for example categories and a transfer in one booking, or a transfer to three accounts. KMySync shows them correctly: the categories appear with the account in which the booking was entered, every other account involved sees a transfer – so nothing is counted twice and all balances are right. In the app you can change only the note and tags of such a booking, and you cannot delete it; change amount, accounts and categories in KMyMoney."
     },
     {
       "type": "h1",
@@ -2179,11 +2189,11 @@
       "shots": [
         {
           "fname": "Einstellungen_1.png",
-          "caption": "Change profile: colour, language, format, server connection"
+          "caption": "Edit profile: colour, language, format, server connection"
         },
         {
           "fname": "Einstellungen_2.png",
-          "caption": "Change profile: number format, dividends, budget, default account, places"
+          "caption": "Edit profile: number format, dividends, budget, default account, places"
         },
         {
           "fname": "Einstellungen_3.png",
@@ -2212,7 +2222,7 @@
     {
       "type": "p",
       "id": "b-0185b",
-      "text": "<b>Date format</b>: dates in the app follow the chosen language – «DD.MM.YYYY» in German, the customary notation in English and Spanish. If the chosen language matches the language of the device, its <i>country</i> counts as well: English is written «MM/DD/YYYY» in the USA but «DD/MM/YYYY» in the UK. There is no separate setting for this because the device already answers the question. The <b>CSV export is unaffected</b> and still writes «DD.MM.YYYY» – it follows the file, not the display."
+      "text": "<b>Date format</b>: dates in the app follow the chosen language – «DD.MM.YYYY» in German, the customary notation in English and Spanish. If the chosen language matches the language of the device, its <i>country</i> counts as well: English is written «MM/DD/YYYY» in the USA but «DD/MM/YYYY» in the UK. If you want something else, pick a fixed <b>«Date format»</b> in the profile settings below the number format: 31.12.2026, 31/12/2026, 12/31/2026 or 2026-12-31. It applies to lists, filters, depot, scheduled transactions and chart axes; «Automatic (follows the language)» stays the default. The <b>CSV export is unaffected</b> and still writes «DD.MM.YYYY» – it follows the file, not the display."
     },
     {
       "type": "h2",

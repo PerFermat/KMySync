@@ -1,4 +1,9 @@
 [
+  {"version": "2.8", "code": 23, "items": [
+    {"title": "Datumsformat", "text": "In den Profil-Einstellungen unter dem Zahlenformat wählst du ein festes Datumsformat: 31.12.2026, 31/12/2026, 12/31/2026 oder 2026-12-31. Es gilt in Listen, Filtern, Depot, geplanten Buchungen und Diagrammen. „Automatisch“ folgt wie bisher der Sprache."},
+    {"title": "Buchungen über mehrere Konten", "text": "Verteilt eine Transaktion in KMyMoney Beträge auf mehrere Konten, etwa Kategorien und eine Umbuchung zugleich, liest die App sie richtig ein: Die Kategorien stehen beim Konto, in dem sie erfasst wurde, die anderen Konten sehen eine Umbuchung. Ändern lassen sich solche Buchungen nur an Notiz und Stichwörtern."},
+    {"title": "Konten auswählen", "text": "Die Kontoauswahl beim Import hat die Taste „Alle“ bzw. „Keine“."}
+  ]},
   {"version": "2.6", "code": 21, "items": [
     {"title": "Eigene Zertifizierungsstelle", "text": "Läuft deine Nextcloud oder dein WebDAV-Server mit einem Zertifikat deiner eigenen Root-CA, spiel diese einmal in den Android-Einstellungen ein (Sicherheit → Verschlüsselung → Zertifikat installieren → CA-Zertifikat). Danach verbindet sich die App."}
   ]},

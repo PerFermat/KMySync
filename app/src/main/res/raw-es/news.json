@@ -1,4 +1,9 @@
 [
+  {"version": "2.8", "code": 23, "items": [
+    {"title": "Formato de fecha", "text": "En los ajustes del perfil, debajo del formato de números, puedes elegir un formato de fecha fijo: 31.12.2026, 31/12/2026, 12/31/2026 o 2026-12-31. Se aplica en listas, filtros, depósito, transacciones programadas y gráficos. «Automático» sigue al idioma como hasta ahora."},
+    {"title": "Transacciones entre varias cuentas", "text": "Si una transacción de KMyMoney reparte importes entre varias cuentas, por ejemplo categorías y una transferencia a la vez, la app la lee ahora correctamente: las categorías aparecen en la cuenta donde se registró y las demás cuentas ven una transferencia. De estos apuntes solo se pueden cambiar la nota y las etiquetas."},
+    {"title": "Elegir cuentas", "text": "La selección de cuentas al importar tiene el botón «Todas» o «Ninguna»."}
+  ]},
   {"version": "2.6", "code": 21, "items": [
     {"title": "Autoridad de certificación propia", "text": "Si tu Nextcloud o tu servidor WebDAV usa un certificado de tu propia CA raíz, instálala una vez en los ajustes de Android (Seguridad → Cifrado → Instalar un certificado → Certificado de CA). Después la app se conecta."}
   ]},

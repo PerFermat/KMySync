@@ -1,4 +1,9 @@
 [
+  {"version": "2.8", "code": 23, "items": [
+    {"title": "Date format", "text": "In the profile settings, below the number format, you can pick a fixed date format: 31.12.2026, 31/12/2026, 12/31/2026 or 2026-12-31. It applies to lists, filters, depot, scheduled transactions and charts. “Automatic” follows the language as before."},
+    {"title": "Transactions across several accounts", "text": "If a transaction in KMyMoney spreads amounts over several accounts, say categories and a transfer at once, the app now reads it correctly: the categories appear with the account it was entered in, the other accounts see a transfer. Only the note and tags of such bookings can be changed."},
+    {"title": "Choosing accounts", "text": "The account selection on import has an “All” or “None” button."}
+  ]},
   {"version": "2.6", "code": 21, "items": [
     {"title": "Your own certificate authority", "text": "If your Nextcloud or WebDAV server uses a certificate from your own root CA, install it once in the Android settings (Security → Encryption → Install a certificate → CA certificate). The app then connects."}
   ]},
