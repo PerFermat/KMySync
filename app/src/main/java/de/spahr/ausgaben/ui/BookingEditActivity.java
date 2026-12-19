@@ -2074,8 +2074,12 @@ public class BookingEditActivity extends LocalizedActivity implements HostedDial
         MaterialButton primary = csvLocked ? btnSaveNew : btnUpdate;
         MaterialButton secondary = csvLocked ? btnUpdate : btnSaveNew;
 
-        primary.setBackgroundTintList(accentList);
-        primary.setTextColor(getColor(R.color.white));
+        // Gefüllt wird mit der Profilfarbe und deren Kontrastschrift – nicht mit button_accent. Das ist
+        // eine Schriftfarbe für Umriss-Knöpfe und im Dunkelmodus Weiß: Als Füllung stand dort weiße
+        // Schrift auf weißem Grund, „Buchung ändern" war unlesbar (Issue #16).
+        int fill = de.spahr.ausgaben.settings.AccentColor.current(this);
+        primary.setBackgroundTintList(android.content.res.ColorStateList.valueOf(fill));
+        primary.setTextColor(de.spahr.ausgaben.settings.AccentColor.contrastColor(fill));
         primary.setStrokeWidth(0);
 
         secondary.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
