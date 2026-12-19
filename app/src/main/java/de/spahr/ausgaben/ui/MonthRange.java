@@ -16,6 +16,10 @@ import de.spahr.ausgaben.settings.DateFormats;
  * {@link DateFormats}, also über dasselbe Muster: Zeigte das Feld englisch an und läse deutsch, wäre der
  * Bereich still falsch. {@link #getFromMillis()}/{@link #getToMillis()}
  * liefern den aktuellen Bereich (von = Tagesbeginn, bis = Tagesende).
+ *
+ * <p>Ein getipptes Datum gilt beim Verlassen des Felds und spätestens, wenn der Bereich abgefragt
+ * wird – „Übernehmen" nimmt dem Feld den Fokus nicht (Issue #17, dort beim Betrag gefunden).
+ * Beim Löschen bleiben die Trennzeichen stehen, siehe {@link DateFieldSeparators} (Issue #19).</p>
  */
 final class MonthRange {
 
@@ -26,6 +30,9 @@ final class MonthRange {
     private long fromMillis;
     private long toMillis;
     private boolean syncing;
+    /** Was zuletzt in den Feldern angezeigt bzw. übernommen wurde – Abweichung heißt: getippt. */
+    private String shownFrom = "";
+    private String shownTo = "";
 
     static MonthRange attach(RangeSlider slider, EditText fromField, EditText toField,
                              long minMillis, long maxMillis, Long initFrom, Long initTo) {
@@ -61,6 +68,8 @@ final class MonthRange {
             toMillis = monthEnd(baseMonth + t);
             updateFields();
         });
+        DateFieldSeparators.attach(fromField);
+        DateFieldSeparators.attach(toField);
         fromField.setOnFocusChangeListener((v, hasFocus) -> {
             if (!hasFocus) {
                 commitField(fromField, true);
@@ -76,6 +85,9 @@ final class MonthRange {
     /** Übernimmt ein taggenau getipptes Datum; ungültige Eingabe wird auf die Anzeige zurückgesetzt. */
     private void commitField(EditText field, boolean isFrom) {
         String s = field.getText() == null ? "" : field.getText().toString().trim();
+        if (s.equals(isFrom ? shownFrom : shownTo)) {
+            return; // nichts getippt
+        }
         Long millis = parse(s);
         if (millis == null) {
             updateFields();
@@ -83,8 +95,10 @@ final class MonthRange {
         }
         if (isFrom) {
             fromMillis = dayStart(millis);
+            shownFrom = s;
         } else {
             toMillis = dayEnd(millis);
+            shownTo = s;
         }
         // Slider-Daumen auf den passenden Monat setzen (rein optisch), ohne den exakten Wert zu verlieren.
         syncing = true;
@@ -98,16 +112,22 @@ final class MonthRange {
     }
 
     long getFromMillis() {
+        commitField(fromField, true);
+        commitField(toField, false);
         return fromMillis;
     }
 
     long getToMillis() {
+        commitField(fromField, true);
+        commitField(toField, false);
         return toMillis;
     }
 
     private void updateFields() {
-        fromField.setText(DateFormats.date(fromMillis));
-        toField.setText(DateFormats.date(toMillis));
+        shownFrom = DateFormats.date(fromMillis);
+        shownTo = DateFormats.date(toMillis);
+        fromField.setText(shownFrom);
+        toField.setText(shownTo);
     }
 
     private Long parse(String s) {

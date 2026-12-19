@@ -15,6 +15,11 @@ import de.spahr.ausgaben.util.Quantile;
  * Feldern. Ein von Hand getippter Betrag gilt <b>genau so</b>, auch wenn er zwischen zwei vorhandenen
  * Werten liegt; der Daumen springt dann nur optisch an die passende Stelle. Dieselbe Trennung wie bei
  * {@link MonthRange} zwischen monatsgenauem Regler und taggenauem Feld.</p>
+ *
+ * <p>Übernommen wird ein getippter Betrag beim Verlassen des Felds <b>und</b> spätestens dann, wenn
+ * der Filter seine Grenzen abfragt. Vorher galt nur das Verlassen – aber „Übernehmen" im Dialog nimmt
+ * dem Feld den Fokus nicht, und der getippte Betrag ging verloren; gefiltert wurde nur, wer zusätzlich
+ * den Regler bewegt hatte (Issue #17).</p>
  */
 final class AmountRange {
 
@@ -31,6 +36,9 @@ final class AmountRange {
     private long toCents;
     private boolean touched;
     private boolean syncing;
+    /** Was zuletzt in den Feldern angezeigt bzw. übernommen wurde – Abweichung heißt: getippt. */
+    private String shownFrom = "";
+    private String shownTo = "";
 
     static AmountRange attach(ZeroMarkSlider slider, EditText fromField, EditText toField,
                               long[] sortedCents, Long initFrom, Long initTo, Labels labels) {
@@ -81,7 +89,10 @@ final class AmountRange {
 
     /** Übernimmt einen getippten Betrag; ungültige Eingabe fällt auf die Anzeige zurück. */
     private void commitField(EditText field, boolean isFrom) {
-        String s = field.getText() == null ? "" : field.getText().toString().trim();
+        String s = text(field);
+        if (s.equals(isFrom ? shownFrom : shownTo)) {
+            return; // nichts getippt – die angezeigte Zahl ist ohnehin der gültige Wert
+        }
         Long cents = AmountExpression.toCents(s);
         if (cents == null) {
             updateFields();
@@ -89,8 +100,10 @@ final class AmountRange {
         }
         if (isFrom) {
             fromCents = cents;
+            shownFrom = s;
         } else {
             toCents = cents;
+            shownTo = s;
         }
         touched = true;
         // Daumen an die passende Stelle – rein optisch, der getippte Betrag bleibt genau erhalten.
@@ -103,17 +116,30 @@ final class AmountRange {
         syncing = false;
     }
 
+    /** Übernimmt, was noch ungelesen in den Feldern steht (Fokus noch im Feld). */
+    private void commitPending() {
+        commitField(fromField, true);
+        commitField(toField, false);
+    }
+
+    private static String text(EditText field) {
+        return field.getText() == null ? "" : field.getText().toString().trim();
+    }
+
     /** Untere Grenze in Cent (vorzeichenbehaftet). */
     long getFromCents() {
+        commitPending();
         return fromCents;
     }
 
     long getToCents() {
+        commitPending();
         return toCents;
     }
 
     /** Nichts eingeschränkt: beide Daumen unberührt am Anschlag und kein Betrag getippt. */
     boolean isFullRange() {
+        commitPending();
         return !touched
                 || (fromCents <= Quantile.valueAt(sorted, 0) && toCents >= Quantile.valueAt(sorted, 100));
     }
@@ -122,6 +148,8 @@ final class AmountRange {
         syncing = true;
         fromField.setText(MoneyFormat.plain(fromCents));
         toField.setText(MoneyFormat.plain(toCents));
+        shownFrom = text(fromField);
+        shownTo = text(toField);
         syncing = false;
     }
 }
