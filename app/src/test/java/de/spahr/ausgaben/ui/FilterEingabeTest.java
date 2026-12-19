@@ -182,4 +182,32 @@ public class FilterEingabeTest {
         f.getText().clear();
         assertEquals("", f.getText().toString());
     }
+
+    /**
+     * Alles mit der Rücktaste gelöscht: Früher blieb „--" stehen, der Cursor ganz vorn, und das neu
+     * getippte Datum landete davor („2026-06-01--", ungültig, still auf den alten Wert zurückgesetzt).
+     * Mit der letzten Ziffer gehen jetzt auch die Trennzeichen – das Feld ist leer wie zu Beginn.
+     */
+    @Test
+    public void letzteZifferGeloescht_feldIstLeer() {
+        EditText f = datumsfeld("2026-12-19");
+        f.setSelection(10);
+        for (int i = 0; i < 20 && f.getSelectionStart() > 0; i++) {
+            ruecktaste(f);
+        }
+        assertEquals("", f.getText().toString());
+        f.getText().insert(f.getSelectionStart(), "2026-06-01");
+        assertEquals("2026-06-01", f.getText().toString());
+    }
+
+    /** Solange noch eine Ziffer steht, bleiben die Trennzeichen wie bisher. */
+    @Test
+    public void mitEinerZifferBleibenDieTrennzeichen() {
+        EditText f = datumsfeld("1.12.2026");
+        f.setSelection(9);
+        for (int i = 0; i < 7; i++) {
+            ruecktaste(f);                        // „2026", über den Punkt, „12" – bis „1.."
+        }
+        assertEquals("1..", f.getText().toString());
+    }
 }
