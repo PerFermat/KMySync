@@ -48,6 +48,28 @@ public final class PayeeMatch {
         return best;
     }
 
+    /**
+     * Wie gut ist <b>jedes</b> längere Wort von {@code spoken} in {@code cand} vertreten? Jedes Wort ab vier
+     * Zeichen nimmt sein bestes Gegenstück; zählt der schwächste dieser Werte (0..1). „Stuttgarter
+     * Weihnachtsmarkt" deckt „Stuttgarter Versicherung" nur zur Hälfte – „weihnachtsmarkt" findet dort
+     * nichts –, während {@link #tokenSimilarity} am gemeinsamen „stuttgarter" schon 1,0 sieht.
+     *
+     * @return 0, wenn {@code spoken} kein Wort ab vier Zeichen hat
+     */
+    public static double coverage(String[] spoken, String[] cand) {
+        double worst = Double.MAX_VALUE;
+        for (String ts : spoken) {
+            if (ts.length() < 4) {
+                continue;
+            }
+            double s = tokenSimilarity(new String[]{ts}, cand);
+            if (s < worst) {
+                worst = s;
+            }
+        }
+        return worst == Double.MAX_VALUE ? 0 : worst;
+    }
+
     /** Kleinschreibung, Umlaute → ae/oe/ue/ss, nur Buchstaben/Ziffern; in Wörter zerlegt. */
     public static String[] normalizeTokens(String s) {
         String x = s.toLowerCase(Locale.GERMANY)

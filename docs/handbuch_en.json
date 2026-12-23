@@ -662,7 +662,7 @@
           "type": "bullets",
           "id": "b-0048",
           "items": [
-            "<b>Entering the field</b>: the current entry steps aside and stays on only faintly; the full list opens.",
+            "<b>Entering the field</b>: the current entry steps aside and stays on only faintly; the full list opens.", "<b>Tapping again</b> (payee only): the faint name is back as text in the field, with the cursor at the end. That way «Stuttgarter Versicherung» becomes «Stuttgarter Weihnachtsmarkt» without typing everything anew.",
             "<b>Typing</b>: the list narrows as you go. Matches are found anywhere in the name and regardless of case – \"kasse\" finds \"Sparkasse\".",
             "<b>Deleting characters</b>: the list widens again. Empty the field and everything is back.",
             "<b>Tapping an item</b>: it goes into the field and the keyboard closes.",
@@ -1176,7 +1176,7 @@
     {
       "type": "p",
       "id": "b-0067",
-      "text": "If there are several payees with the same name (e.g. «REWE Location 1» and «REWE Location 2») and the location is known, the app picks the <b>geographically nearest</b> one."
+      "text": "If there are several payees with the same name (e.g. «REWE Location 1» and «REWE Location 2») and the location is known, the app picks the <b>geographically nearest</b> one. A single shared word is not enough, though: «Stuttgarter Weihnachtsmarkt» does not become «Stuttgarter Versicherung» but a new payee – unless you are standing within 100 m of a booking at Stuttgarter Versicherung. If a voice booking arrived with a different payee than the one you said, what you said is at the very top of the payee list, with the microphone icon."
     },
     {
       "type": "h2",

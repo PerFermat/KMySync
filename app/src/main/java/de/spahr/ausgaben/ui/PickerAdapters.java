@@ -105,13 +105,26 @@ public final class PickerAdapters {
      * Platz. Sobald jemand tippt, bleibt allein die alphabetische Trefferliste stehen.
      */
     public static void payees(AutoCompleteTextView field, List<String> names, List<String> nearby) {
-        attach(field, payeeAdapter(field.getContext(), names, nearby));
-        PickerBehaviour.searchable(field, PickerBehaviour.Unknown.KEEP);
+        payees(field, names, nearby, null);
     }
 
-    private static ArrayAdapter<String> payeeAdapter(Context context, List<String> names,
-                                                     List<String> nearby) {
-        return new RowAdapter(context, names, nearby) {
+    /**
+     * Wie {@link #payees(AutoCompleteTextView, List, List)}, dazu der Name, den die Spracheingabe erkannt
+     * hat, mit dem Mikrofon an allererster Stelle – auch beim Tippen, solange er zum Suchtext paßt. Kam
+     * die Buchung mit einem anderen Empfänger an („Stuttgarter Versicherung" statt des gesprochenen
+     * „Stuttgarter Weihnachtsmarkt"), ist das Gesagte so einen Tipp entfernt. {@code null} oder leer: keine
+     * solche Zeile.
+     */
+    public static void payees(AutoCompleteTextView field, List<String> names, List<String> nearby,
+                              String spoken) {
+        attach(field, payeeAdapter(field.getContext(), names, nearby, spoken));
+        PickerBehaviour.searchable(field, PickerBehaviour.Unknown.KEEP);
+        PickerBehaviour.reeditable(field);
+    }
+
+    static ArrayAdapter<String> payeeAdapter(Context context, List<String> names,
+                                             List<String> nearby, String spoken) {
+        return new RowAdapter(context, names, nearby, R.drawable.ic_near_me, spoken) {
             @Override
             int iconFor(String value) {
                 return R.drawable.ic_payee;
@@ -267,6 +280,10 @@ public final class PickerAdapters {
 
         /** Zeichen der Vorspann-Zeilen; der Peilpfeil paßt nur zu den nahen Empfängern. */
         private final int leadIcon;
+        /** Die erkannte Spracheingabe: steht vor dem Vorspann, mit Mikrofon; {@code null} = keine. */
+        private final String top;
+        /** 1, wenn die gerade angezeigte Liste mit {@link #top} beginnt. */
+        private int topShown;
 
         RowAdapter(Context context, List<String> values) {
             this(context, values, null);
@@ -277,22 +294,36 @@ public final class PickerAdapters {
         }
 
         RowAdapter(Context context, List<String> values, List<String> lead, @DrawableRes int leadIcon) {
+            this(context, values, lead, leadIcon, null);
+        }
+
+        RowAdapter(Context context, List<String> values, List<String> lead, @DrawableRes int leadIcon,
+                   String top) {
             // Eigene Kopie: die Aufrufer reichen teils feste Listen (Arrays.asList) herein, und ein
             // ArrayAdapter besteht darauf, seinen Bestand ändern zu dürfen. Von Anfang an mit Vorspann –
             // so steht dort auch dann das Richtige, wenn die Liste ohne Suchlauf aufklappt.
-            super(context, R.layout.item_picker_row, R.id.pickerText, mit(lead, values));
+            super(context, R.layout.item_picker_row, R.id.pickerText, mit(leer(top), lead, values));
             this.stock = values == null
                     ? new java.util.ArrayList<>() : new java.util.ArrayList<>(values);
             this.lead = lead == null
                     ? new java.util.ArrayList<>() : new java.util.ArrayList<>(lead);
             this.leadShown = this.lead.size();
             this.leadIcon = leadIcon;
+            this.top = leer(top) == null ? null : top.trim();
+            this.topShown = this.top == null ? 0 : 1;
             this.iconTint = iconTint(context);
         }
 
-        /** Vorspann und Bestand hintereinander – die eine Liste, die im leeren Feld dasteht. */
-        private static List<String> mit(List<String> lead, List<String> values) {
+        private static String leer(String s) {
+            return s == null || s.trim().isEmpty() ? null : s;
+        }
+
+        /** Erkanntes, Vorspann und Bestand hintereinander – die eine Liste, die im leeren Feld dasteht. */
+        private static List<String> mit(String top, List<String> lead, List<String> values) {
             List<String> alle = new java.util.ArrayList<>();
+            if (top != null) {
+                alle.add(top.trim());
+            }
             if (lead != null) {
                 alle.addAll(lead);
             }
@@ -323,6 +354,9 @@ public final class PickerAdapters {
             protected FilterResults performFiltering(CharSequence constraint) {
                 List<String> hits = new java.util.ArrayList<>();
                 String query = constraint == null ? "" : constraint.toString();
+                if (top != null && AccountOrder.matches(top, query)) {
+                    hits.add(top);
+                }
                 if (query.trim().isEmpty()) {
                     // Leeres Feld: der Vorspann steht oben, darunter der vollständige Bestand. Sobald
                     // gesucht wird, bleibt allein die Trefferliste – ganz ohne Zutun des Feldes.
@@ -344,6 +378,7 @@ public final class PickerAdapters {
             protected void publishResults(CharSequence constraint, FilterResults results) {
                 String query = constraint == null ? "" : constraint.toString();
                 leadShown = query.trim().isEmpty() ? lead.size() : 0;
+                topShown = top != null && AccountOrder.matches(top, query) ? 1 : 0;
                 setNotifyOnChange(false); // sonst meldet schon das Leeren eine leere Liste
                 clear();
                 addAll((List<String>) results.values);
@@ -364,7 +399,8 @@ public final class PickerAdapters {
             ImageView icon = row.findViewById(R.id.pickerIcon);
             // Der Vorspann trägt sein Symbol nach der Stelle, nicht nach dem Namen: derselbe Empfänger
             // steht ein zweites Mal weiter unten, dort mit dem gewöhnlichen Symbol seiner Liste.
-            int res = position < leadShown ? leadIcon : iconFor(value);
+            int res = position < topShown ? R.drawable.ic_mic
+                    : position < topShown + leadShown ? leadIcon : iconFor(value);
             if (res == 0) {
                 icon.setImageDrawable(null);
             } else {

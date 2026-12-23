@@ -662,7 +662,7 @@
           "type": "bullets",
           "id": "b-0048",
           "items": [
-            "<b>Hineingehen</b>: der bisherige Eintrag macht Platz und steht nur noch blass im Feld; die ganze Liste klappt auf.",
+            "<b>Hineingehen</b>: der bisherige Eintrag macht Platz und steht nur noch blass im Feld; die ganze Liste klappt auf.", "<b>Noch einmal tippen</b> (nur beim Empfänger): der blasse Name steht wieder als Text im Feld, der Cursor am Ende. So lässt sich «Stuttgarter Versicherung» zu «Stuttgarter Weihnachtsmarkt» ändern, ohne alles neu zu tippen.",
             "<b>Tippen</b>: die Liste wird laufend enger. Gesucht wird auch mitten im Wort und ohne Rücksicht auf Groß- und Kleinschreibung – «kasse» findet «Sparkasse».",
             "<b>Zeichen löschen</b>: die Liste wird wieder weiter. Ist das Feld ganz leer, steht wieder alles da.",
             "<b>Eintrag antippen</b>: er steht im Feld, und die Tastatur geht zu.",
@@ -1181,7 +1181,7 @@
     {
       "type": "p",
       "id": "b-0067",
-      "text": "Gibt es mehrere gleichnamige Empfänger (z. B. «REWE Ort 1» und «REWE Ort 2») und ist der Standort bekannt, wählt die App den <b>geografisch nächstgelegenen</b>."
+      "text": "Gibt es mehrere gleichnamige Empfänger (z. B. «REWE Ort 1» und «REWE Ort 2») und ist der Standort bekannt, wählt die App den <b>geografisch nächstgelegenen</b>. Ein einzelnes gemeinsames Wort genügt dagegen nicht: «Stuttgarter Weihnachtsmarkt» wird nicht zur «Stuttgarter Versicherung», sondern ein neuer Empfänger – außer Sie stehen keine 100 m von einer Buchung bei der Stuttgarter Versicherung entfernt. Kam eine Sprachbuchung mit einem anderen Empfänger an als gesagt, steht das Gesagte mit dem Mikrofon-Symbol ganz oben in der Empfängerliste."
     },
     {
       "type": "h2",

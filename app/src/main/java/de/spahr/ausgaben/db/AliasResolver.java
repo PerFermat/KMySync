@@ -719,6 +719,22 @@ class AliasResolver {
                         filterBookings(openBookings(bookingDao.findByPayeeLike(best), closed), type), coords);
             }
         }
+        if (template == null && coords != null) {
+            // Ein einzelnes passendes Wort genügt nur am Ort: Steht eine Buchung dieses Empfängers mit
+            // GPS-Notiz keine 100 m entfernt, meint „Stuttgarter …" die Stuttgarter Versicherung, vor
+            // deren Tür man steht. Anderswo bleibt der gesprochene Name ein neuer Empfänger.
+            String lose = de.spahr.ausgaben.voice.VoiceInput.bestFuzzyPayeeLoose(
+                    term, bookingDao.getDistinctPayees());
+            if (lose != null) {
+                Booking near = nearestByNote(coords[0], coords[1],
+                        filterBookings(openBookings(bookingDao.findByPayeeLike(lose), closed), type));
+                double[] ort = near == null ? null : de.spahr.ausgaben.location.Geo.parse(near.note);
+                if (ort != null && de.spahr.ausgaben.location.Geo.distanceMeters(
+                        coords[0], coords[1], ort[0], ort[1]) <= de.spahr.ausgaben.location.Geo.RADIUS_M) {
+                    template = near;
+                }
+            }
+        }
         return template;
     }
 

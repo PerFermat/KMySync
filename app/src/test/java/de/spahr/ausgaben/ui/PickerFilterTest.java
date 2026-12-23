@@ -100,4 +100,31 @@ public class PickerFilterTest {
 
         assertEquals(Collections.singletonList("Girokonto"), inhalt(adapter));
     }
+    /** Das Gesprochene steht vor allem anderen – auch vor den nahen Empfängern. */
+    @Test
+    public void gesprochenesStehtZuerst() throws Exception {
+        Context ctx = ApplicationProvider.getApplicationContext();
+        ArrayAdapter<String> adapter = PickerAdapters.payeeAdapter(ctx,
+                Arrays.asList("Bäckerei", "Stuttgarter Versicherung"),
+                Collections.singletonList("Bäckerei"), "Stuttgarter Weihnachtsmarkt");
+
+        assertEquals(Arrays.asList("Stuttgarter Weihnachtsmarkt", "Bäckerei", "Bäckerei",
+                "Stuttgarter Versicherung"), inhalt(adapter));
+
+        suche(adapter, "stutt");
+        assertEquals(Arrays.asList("Stuttgarter Weihnachtsmarkt", "Stuttgarter Versicherung"),
+                inhalt(adapter));
+
+        // Paßt es nicht zum Suchtext, fällt es weg wie jeder andere Eintrag.
+        suche(adapter, "bäck");
+        assertEquals(Collections.singletonList("Bäckerei"), inhalt(adapter));
+    }
+
+    @Test
+    public void ohneGesprochenesKeineZusatzzeile() throws Exception {
+        Context ctx = ApplicationProvider.getApplicationContext();
+        ArrayAdapter<String> adapter = PickerAdapters.payeeAdapter(ctx,
+                Collections.singletonList("Bäckerei"), null, "  ");
+        assertEquals(Collections.singletonList("Bäckerei"), inhalt(adapter));
+    }
 }

@@ -143,9 +143,24 @@ public final class VoiceInput {
     /**
      * Wählt aus {@code candidates} den Empfänger, der dem gesprochenen {@code term} am ähnlichsten ist –
      * unscharf (Umlaut-Normalisierung + Ähnlichkeit auf Wortebene), damit z. B. „Friseur" auch „Frisör
-     * Frank" findet. Gibt {@code null} zurück, wenn kein Kandidat ähnlich genug ist.
+     * Frank" findet. Ein gemeinsames Wort genügt dabei nicht: Die Wörter des kürzeren Namens müssen alle
+     * im längeren vorkommen ({@link PayeeMatch#coverage}) – „Stuttgarter Weihnachtsmarkt" ist nicht
+     * „Stuttgarter Versicherung". Gibt {@code null} zurück, wenn kein Kandidat ähnlich genug ist.
      */
     public static String bestFuzzyPayee(String term, List<String> candidates) {
+        return bestFuzzy(term, candidates, true);
+    }
+
+    /**
+     * Die alte, lose Regel: ein einziges passendes Wort genügt. Nur noch dort verwendet, wo der Standort
+     * den Treffer bestätigt – wer bei der Stuttgarter Versicherung steht und „Stuttgarter …" sagt, meint
+     * sie.
+     */
+    public static String bestFuzzyPayeeLoose(String term, List<String> candidates) {
+        return bestFuzzy(term, candidates, false);
+    }
+
+    private static String bestFuzzy(String term, List<String> candidates, boolean alleWoerter) {
         if (term == null || candidates == null) {
             return null;
         }
@@ -159,7 +174,13 @@ public final class VoiceInput {
             if (cand == null || cand.trim().isEmpty()) {
                 continue;
             }
-            double score = PayeeMatch.tokenSimilarity(spoken, PayeeMatch.normalizeTokens(cand));
+            String[] tokens = PayeeMatch.normalizeTokens(cand);
+            // Der kürzere Name muß ganz im längeren stecken, gleich in welcher Richtung: „Versicherung"
+            // findet „Stuttgarter Versicherung", „LIDL Markt GmbH" aus der Bankmeldung findet „Lidl".
+            // Hat aber jede Seite ein Wort ohne Gegenstück, sind es zwei verschiedene Empfänger.
+            double score = alleWoerter
+                    ? Math.max(PayeeMatch.coverage(spoken, tokens), PayeeMatch.coverage(tokens, spoken))
+                    : PayeeMatch.tokenSimilarity(spoken, tokens);
             if (score > bestScore) {
                 bestScore = score;
                 best = cand;

@@ -5,6 +5,7 @@ import static org.junit.Assert.assertNull;
 
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.List;
 
 import org.junit.Test;
 
@@ -82,5 +83,32 @@ public class VoiceInputTest {
     public void fuzzy_nullSafe() {
         assertNull(VoiceInput.bestFuzzyPayee(null, Collections.singletonList("Rewe")));
         assertNull(VoiceInput.bestFuzzyPayee("Rewe", null));
+    }
+    /** Ein gemeinsames Wort reicht nicht: jedes längere gesprochene Wort braucht sein Gegenstück. */
+    @Test
+    public void fuzzy_mehrereWoerterMuessenAllePassen() {
+        assertNull(VoiceInput.bestFuzzyPayee("Stuttgarter Weihnachtsmarkt",
+                Arrays.asList("Stuttgarter Versicherung", "Stuttgarter Zeitung")));
+    }
+
+    @Test
+    public void fuzzy_tippfehlerUndTeilnameTreffenWeiter() {
+        List<String> bestand = Collections.singletonList("Stuttgarter Versicherung");
+        assertEquals("Stuttgarter Versicherung",
+                VoiceInput.bestFuzzyPayee("Stutgarter Versicherung", bestand));
+        assertEquals("Stuttgarter Versicherung", VoiceInput.bestFuzzyPayee("Versicherung", bestand));
+    }
+
+    /** Längerer Name gesprochen oder gemeldet, kürzerer gespeichert: der kurze steckt ganz drin. */
+    @Test
+    public void fuzzy_kurzerNameImLangen() {
+        assertEquals("Lidl", VoiceInput.bestFuzzyPayee("LIDL Markt GmbH", Collections.singletonList("Lidl")));
+    }
+
+    /** Die lose Regel (nur am Ort verwendet) lässt ein einzelnes Wort genügen. */
+    @Test
+    public void fuzzy_loseRegelReichtEinWort() {
+        assertEquals("Stuttgarter Versicherung", VoiceInput.bestFuzzyPayeeLoose(
+                "Stuttgarter Weihnachtsmarkt", Collections.singletonList("Stuttgarter Versicherung")));
     }
 }

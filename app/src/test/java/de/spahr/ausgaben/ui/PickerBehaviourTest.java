@@ -315,4 +315,53 @@ public class PickerBehaviourTest {
         assertEquals("Der Platzhalter verschwindet wieder", null, layout.getPlaceholderText());
         assertEquals("und der neue Wert wird gemeldet", "Visa Urlaub", gemeldet[0]);
     }
+    /** Empfänger: der zweite Tipp ins leere Feld holt den Namen zum Bearbeiten zurück. */
+    @Test
+    public void zweiterTippHoltDenEmpfaengerZumBearbeitenZurueck() {
+        feld(PickerBehaviour.Unknown.KEEP);
+        PickerBehaviour.reeditable(field);
+        field.setText("Stuttgarter Versicherung", false);
+
+        hinein();
+        assertEquals("Der erste Tipp leert wie überall", "", field.getText().toString());
+
+        field.performClick();
+        ruhe();
+        assertEquals("Stuttgarter Versicherung", field.getText().toString());
+        assertEquals("Cursor am Ende", "Stuttgarter Versicherung".length(), field.getSelectionEnd());
+        assertEquals("Kein Platzhalter mehr", null, layout.getPlaceholderText());
+
+        // „Versicherung" weg, „Weihnachtsmarkt" dazu: ein neuer Empfänger, der stehen bleibt.
+        field.setText("Stuttgarter Weihnachtsmarkt");
+        hinaus();
+        assertEquals("Stuttgarter Weihnachtsmarkt", field.getText().toString());
+    }
+
+    /** Wer alles löscht und geht, bekommt wie sonst den alten Namen zurück. */
+    @Test
+    public void zurueckgeholtUndGeleertKommtDerAlteNameWieder() {
+        feld(PickerBehaviour.Unknown.KEEP);
+        PickerBehaviour.reeditable(field);
+        field.setText("Stuttgarter Versicherung", false);
+
+        hinein();
+        field.performClick();
+        ruhe();
+        field.setText("");
+        hinaus();
+        assertEquals("Stuttgarter Versicherung", field.getText().toString());
+    }
+
+    /** Konto, Kategorie, Ort: ein Tipp ins leere Feld bleibt ohne Wirkung. */
+    @Test
+    public void ohneFreigabeBleibtDasFeldLeer() {
+        feld(PickerBehaviour.Unknown.RESTORE);
+        field.setText("Girokonto", false);
+
+        hinein();
+        field.performClick();
+        ruhe();
+        assertEquals("", field.getText().toString());
+        assertEquals("Girokonto", String.valueOf(layout.getPlaceholderText()));
+    }
 }

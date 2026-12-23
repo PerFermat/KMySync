@@ -21,6 +21,8 @@ import de.spahr.ausgaben.R;
  *       ganze Liste klappt auf.</li>
  *   <li>Tippen und Löschen: Live-Suche nach Teiltreffern; ist das Feld wieder leer, steht wieder alles
  *       da.</li>
+ *   <li>Beim Empfänger: ein weiterer Tipp ins leere Feld holt den bisherigen Namen als Text zum
+ *       Bearbeiten zurück ({@link #reeditable}).</li>
  *   <li>Verlassen: leeres Feld oder unbekannter Text holen den alten Wert zurück – außer beim
  *       Empfänger, wo unbekannter Text gerade der neue Empfänger ist.</li>
  * </ul>
@@ -106,8 +108,13 @@ final class PickerBehaviour {
             return true; // aufgebraucht: kein Sprung ins nächste Feld, der Fokus bleibt hier
         });
         // Ein Tipp ins bereits gewählte Feld beginnt eine neue Suche; hat es den Fokus noch nicht, hat
-        // der Fokus-Listener schon geöffnet und open() tut nichts mehr.
-        field.setOnClickListener(v -> open(field));
+        // der Fokus-Listener schon geöffnet und open() tut nichts mehr. Beim Empfänger holt ein weiterer
+        // Tipp ins leere Feld den beiseite gelegten Namen zum Bearbeiten zurück (siehe reeditable).
+        field.setOnClickListener(v -> {
+            if (!reedit(field)) {
+                open(field);
+            }
+        });
 
         // Löscht man den Suchbegriff ganz, klappt AutoCompleteTextView die Liste zu und behält den
         // zusammengestrichenen Bestand – gerade dann soll aber wieder alles dastehen.
@@ -159,6 +166,37 @@ final class PickerBehaviour {
             return String.valueOf(((Filterable) adapter).getFilter().convertResultToString(item));
         }
         return String.valueOf(item);
+    }
+
+    /**
+     * Erlaubt beim Empfänger, den bisherigen Namen zu bearbeiten statt neu zu tippen: Der erste Tipp
+     * leert das Feld wie überall, der Name steht blaß dahinter. Ein weiterer Tipp ins noch leere Feld
+     * holt ihn als Text zurück, der Cursor steht am Ende – aus „Stuttgarter Versicherung" wird so mit ein
+     * paar Rücktasten „Stuttgarter Weihnachtsmarkt". Konto, Kategorie und Ort brauchen das nicht: dort
+     * zählt nur, was in der Liste steht.
+     */
+    static void reeditable(AutoCompleteTextView field) {
+        if (field != null) {
+            field.setTag(R.id.pickerReedit, Boolean.TRUE);
+        }
+    }
+
+    /** Der weitere Tipp aus {@link #reeditable}; {@code false}, wenn er hier nichts zu tun hat. */
+    private static boolean reedit(AutoCompleteTextView field) {
+        if (field.getTag(R.id.pickerReedit) != Boolean.TRUE || !isOpen(field)
+                || field.getText().length() > 0) {
+            return false;
+        }
+        String committed = (String) field.getTag(R.id.pickerCommitted);
+        if (committed == null || committed.isEmpty()) {
+            return false;
+        }
+        setPlaceholder(field, null);
+        // Mit Suchlauf: die Liste zeigt gleich, was zum zurückgeholten Namen paßt. Der beiseite gelegte
+        // Wert bleibt gemerkt – wird alles gelöscht und das Feld verlassen, kommt er wie sonst zurück.
+        field.setText(committed);
+        field.setSelection(committed.length());
+        return true;
     }
 
     /** Beginnt eine Suche: Wert merken, Feld leeren, ganze Liste zeigen. */

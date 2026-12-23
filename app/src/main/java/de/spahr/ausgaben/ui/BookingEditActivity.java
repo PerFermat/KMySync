@@ -720,7 +720,12 @@ public class BookingEditActivity extends LocalizedActivity implements HostedDial
         if (editPayee == null || editPayee.hasFocus()) {
             return;
         }
-        PickerAdapters.payees(editPayee, payeeNames, nearbyPayees);
+        // Das Gesprochene steht obenan, solange es nicht ohnehin der Empfänger ist.
+        String gesprochen = voiceSpokenPayee == null ? "" : voiceSpokenPayee.trim();
+        if (gesprochen.equalsIgnoreCase(editPayee.getText().toString().trim())) {
+            gesprochen = "";
+        }
+        PickerAdapters.payees(editPayee, payeeNames, nearbyPayees, gesprochen);
     }
 
     /**
@@ -972,6 +977,8 @@ public class BookingEditActivity extends LocalizedActivity implements HostedDial
         gps.setFromNote(b.note);
         receipts.load(b.note, ReceiptPagesController.yearOf(b.createdAt));
         populateFrom(b, null);
+        // Erst jetzt stehen Gesprochenes und Empfänger fest – die Vorschläge holen das Mikrofon nach.
+        refreshPayeeSuggestions();
         updateNoteTagRows();
         if (readOnly) {
             applyReadOnly();
