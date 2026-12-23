@@ -319,7 +319,6 @@ public class PickerBehaviourTest {
     @Test
     public void zweiterTippHoltDenEmpfaengerZumBearbeitenZurueck() {
         feld(PickerBehaviour.Unknown.KEEP);
-        PickerBehaviour.reeditable(field);
         field.setText("Stuttgarter Versicherung", false);
 
         hinein();
@@ -341,7 +340,6 @@ public class PickerBehaviourTest {
     @Test
     public void zurueckgeholtUndGeleertKommtDerAlteNameWieder() {
         feld(PickerBehaviour.Unknown.KEEP);
-        PickerBehaviour.reeditable(field);
         field.setText("Stuttgarter Versicherung", false);
 
         hinein();
@@ -352,16 +350,42 @@ public class PickerBehaviourTest {
         assertEquals("Stuttgarter Versicherung", field.getText().toString());
     }
 
-    /** Konto, Kategorie, Ort: ein Tipp ins leere Feld bleibt ohne Wirkung. */
+    /** Auch Konto, Kategorie, Ort: zurückgeholt und angepaßt – doch nur ein Listeneintrag bleibt. */
     @Test
-    public void ohneFreigabeBleibtDasFeldLeer() {
+    public void zweiterTippAuchBeimKonto() {
         feld(PickerBehaviour.Unknown.RESTORE);
-        field.setText("Girokonto", false);
+        field.setText("Visa", false);
 
         hinein();
         field.performClick();
         ruhe();
-        assertEquals("", field.getText().toString());
-        assertEquals("Girokonto", String.valueOf(layout.getPlaceholderText()));
+        assertEquals("Visa", field.getText().toString());
+
+        field.setText("Visa Urlaub");
+        hinaus();
+        assertEquals("Visa Urlaub", field.getText().toString());
+
+        hinaus();
+        field.clearFocus();
+        hinein();
+        field.performClick();
+        ruhe();
+        field.setText("Visa Reise");
+        hinaus();
+        assertEquals("Unbekanntes Konto: der alte Eintrag kommt zurück", "Visa Urlaub",
+                field.getText().toString());
+    }
+
+    /** Ein Klick ins geöffnete Feld mit Suchtext ändert nichts. */
+    @Test
+    public void klickMitSuchtextLaesstIhnStehen() {
+        feld(PickerBehaviour.Unknown.RESTORE);
+        field.setText("Girokonto", false);
+
+        hinein();
+        field.setText("Vis");
+        field.performClick();
+        ruhe();
+        assertEquals("Vis", field.getText().toString());
     }
 }

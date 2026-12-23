@@ -21,8 +21,8 @@ import de.spahr.ausgaben.R;
  *       ganze Liste klappt auf.</li>
  *   <li>Tippen und Löschen: Live-Suche nach Teiltreffern; ist das Feld wieder leer, steht wieder alles
  *       da.</li>
- *   <li>Beim Empfänger: ein weiterer Tipp ins leere Feld holt den bisherigen Namen als Text zum
- *       Bearbeiten zurück ({@link #reeditable}).</li>
+ *   <li>Ein weiterer Tipp ins leere Feld holt den bisherigen Eintrag als Text zum Bearbeiten zurück
+ *       ({@link #reedit}).</li>
  *   <li>Verlassen: leeres Feld oder unbekannter Text holen den alten Wert zurück – außer beim
  *       Empfänger, wo unbekannter Text gerade der neue Empfänger ist.</li>
  * </ul>
@@ -108,8 +108,8 @@ final class PickerBehaviour {
             return true; // aufgebraucht: kein Sprung ins nächste Feld, der Fokus bleibt hier
         });
         // Ein Tipp ins bereits gewählte Feld beginnt eine neue Suche; hat es den Fokus noch nicht, hat
-        // der Fokus-Listener schon geöffnet und open() tut nichts mehr. Beim Empfänger holt ein weiterer
-        // Tipp ins leere Feld den beiseite gelegten Namen zum Bearbeiten zurück (siehe reeditable).
+        // der Fokus-Listener schon geöffnet und open() tut nichts mehr. Ein weiterer Tipp ins leere Feld
+        // holt den beiseite gelegten Eintrag zum Bearbeiten zurück (siehe reedit).
         field.setOnClickListener(v -> {
             if (!reedit(field)) {
                 open(field);
@@ -169,22 +169,21 @@ final class PickerBehaviour {
     }
 
     /**
-     * Erlaubt beim Empfänger, den bisherigen Namen zu bearbeiten statt neu zu tippen: Der erste Tipp
-     * leert das Feld wie überall, der Name steht blaß dahinter. Ein weiterer Tipp ins noch leere Feld
-     * holt ihn als Text zurück, der Cursor steht am Ende – aus „Stuttgarter Versicherung" wird so mit ein
-     * paar Rücktasten „Stuttgarter Weihnachtsmarkt". Konto, Kategorie und Ort brauchen das nicht: dort
-     * zählt nur, was in der Liste steht.
+     * Den bisherigen Eintrag bearbeiten statt neu tippen: Der erste Tipp leert das Feld, der Eintrag
+     * steht blaß dahinter. Ein weiterer Tipp ins noch leere Feld holt ihn als Text zurück, der Cursor
+     * steht am Ende – aus „Stuttgarter Versicherung" wird so mit ein paar Rücktasten „Stuttgarter
+     * Weihnachtsmarkt". Beim Verlassen gilt danach die gewohnte Regel: Konto, Kategorie und Ort nehmen
+     * nur, was in der Liste steht.
+     *
+     * <p>Der erste Tipp kann das nicht auslösen: Er gibt dem Feld den Fokus, und Android meldet dafür
+     * keinen Klick – geöffnet hat da schon der Fokus-Listener. Steht das Feld nach einer Auswahl noch
+     * im Fokus, öffnet ein Klick erst die Suche ({@link #isOpen} ist dann noch falsch); auch hier holt
+     * erst der nächste den Eintrag zurück.</p>
+     *
+     * @return {@code false}, wenn der Tipp hier nichts zu tun hat
      */
-    static void reeditable(AutoCompleteTextView field) {
-        if (field != null) {
-            field.setTag(R.id.pickerReedit, Boolean.TRUE);
-        }
-    }
-
-    /** Der weitere Tipp aus {@link #reeditable}; {@code false}, wenn er hier nichts zu tun hat. */
     private static boolean reedit(AutoCompleteTextView field) {
-        if (field.getTag(R.id.pickerReedit) != Boolean.TRUE || !isOpen(field)
-                || field.getText().length() > 0) {
+        if (!isOpen(field) || field.getText().length() > 0) {
             return false;
         }
         String committed = (String) field.getTag(R.id.pickerCommitted);

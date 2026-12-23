@@ -119,7 +119,6 @@ public final class PickerAdapters {
                               String spoken) {
         attach(field, payeeAdapter(field.getContext(), names, nearby, spoken));
         PickerBehaviour.searchable(field, PickerBehaviour.Unknown.KEEP);
-        PickerBehaviour.reeditable(field);
     }
 
     static ArrayAdapter<String> payeeAdapter(Context context, List<String> names,

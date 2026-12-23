@@ -662,7 +662,7 @@
           "type": "bullets",
           "id": "b-0048",
           "items": [
-            "<b>Hineingehen</b>: der bisherige Eintrag macht Platz und steht nur noch blass im Feld; die ganze Liste klappt auf.", "<b>Noch einmal tippen</b> (nur beim Empfänger): der blasse Name steht wieder als Text im Feld, der Cursor am Ende. So lässt sich «Stuttgarter Versicherung» zu «Stuttgarter Weihnachtsmarkt» ändern, ohne alles neu zu tippen.",
+            "<b>Hineingehen</b>: der bisherige Eintrag macht Platz und steht nur noch blass im Feld; die ganze Liste klappt auf.", "<b>Noch einmal tippen</b>: der blasse Eintrag steht wieder als Text im Feld, der Cursor am Ende. So lässt sich etwa der Empfänger «Stuttgarter Versicherung» zu «Stuttgarter Weihnachtsmarkt» ändern, ohne alles neu zu tippen. Bei Konto, Kategorie und Ort zählt beim Verlassen weiterhin nur, was in der Liste steht.",
             "<b>Tippen</b>: die Liste wird laufend enger. Gesucht wird auch mitten im Wort und ohne Rücksicht auf Groß- und Kleinschreibung – «kasse» findet «Sparkasse».",
             "<b>Zeichen löschen</b>: die Liste wird wieder weiter. Ist das Feld ganz leer, steht wieder alles da.",
             "<b>Eintrag antippen</b>: er steht im Feld, und die Tastatur geht zu.",

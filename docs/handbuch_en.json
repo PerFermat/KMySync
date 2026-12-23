@@ -662,7 +662,7 @@
           "type": "bullets",
           "id": "b-0048",
           "items": [
-            "<b>Entering the field</b>: the current entry steps aside and stays on only faintly; the full list opens.", "<b>Tapping again</b> (payee only): the faint name is back as text in the field, with the cursor at the end. That way «Stuttgarter Versicherung» becomes «Stuttgarter Weihnachtsmarkt» without typing everything anew.",
+            "<b>Entering the field</b>: the current entry steps aside and stays on only faintly; the full list opens.", "<b>Tapping again</b>: the faint entry is back as text in the field, with the cursor at the end. That way the payee «Stuttgarter Versicherung», say, becomes «Stuttgarter Weihnachtsmarkt» without typing everything anew. For account, category and place, only what is in the list still counts when you leave the field.",
             "<b>Typing</b>: the list narrows as you go. Matches are found anywhere in the name and regardless of case – \"kasse\" finds \"Sparkasse\".",
             "<b>Deleting characters</b>: the list widens again. Empty the field and everything is back.",
             "<b>Tapping an item</b>: it goes into the field and the keyboard closes.",
